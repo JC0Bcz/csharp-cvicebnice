@@ -1,5 +1,7 @@
 # C# cvičebnice
 
+**👉 [Otevřít cvičebnici](https://jc0bcz.github.io/csharp-cvicebnice/)**
+
 Generátor zadání na procvičování programování v C#. Vybereš, co už umíš, a stránka ti vygeneruje zadání. Když vybereš víc kategorií, dostaneš i úlohy, které je kombinují.
 
 - 129 šablon úloh ve třech obtížnostech, každá v mnoha variantách (jiná čísla, data, témata)
