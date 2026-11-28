@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# cvičebnice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: věcná školní cvičebnice – klidná, přehledná, nic navíc
+   IDEA: pracovní sešit, který si sám vytiskne nové příklady podle probrané látky
+   PICTURE: samotný generátor – výběr kapitol vlevo, karty zadání s kódem vpravo
+   COLOUR and TYPE: modrá jako hlavní plocha, papírově bílá, tmavý inkoust; obtížnost zelená/jantar/korál; Manrope + Inter + JetBrains Mono
+   LAYOUT: fialový pruh s názvem, pod ním dvě kolony (nastavení | zadání), na mobilu pod sebou */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f6f3,#121019);--card:light-dark(#ffffff,#1b1824);--ink:light-dark(#18161f,#ece9f4);--mute:light-dark(#5d5a68,#a29eb3);
+--line:light-dark(#e4e1ea,#2d2a38);--vio:#2563eb;--vio2:light-dark(#e6eefe,#172647);--vioink:light-dark(#1d4ed8,#9cc0ff);
+--easy:light-dark(#0f7a5a,#4cd3a1);--mid:light-dark(#a35f00,#f0b44c);--hard:light-dark(#c2410c,#ff8a5c);
+--code:#16141d;--codeink:#e6e3ef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0}
+a{color:var(--vioink)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.top>*{max-width:calc(1340px - 2 * max(4vw,16px));margin-inline:auto}.top{background:var(--vio);color:#fff;padding:clamp(20px,3vw,32px) max(4vw,16px)}
+.top h1{font-size:clamp(28px,3.6vw,40px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin-block:0}
+.top p{margin-top:6px;margin-bottom:0;color:#dbe7ff}
+.top p a{color:#fff}
+.stat{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-size:15px;color:#dbe7ff}
+.jump{display:none;margin-top:16px;background:#fff;color:var(--vio);border:0}@media(max-width:900px){.jump{display:inline-block}}
+.stat b{color:#fff;font-size:20px;font-family:Manrope,sans-serif;font-weight:800;margin-right:4px}
+.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;max-width:1340px;margin:0 auto;padding:26px max(4vw,16px) 60px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+aside{align-self:start}
+@media(min-width:901px){aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px}
+.box h2{font-size:17px;font-weight:800;margin-bottom:10px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:4px;min-height:44px;padding:4px 6px;font-size:14px;font-weight:600;cursor:pointer;color:var(--mute);line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--vio);color:#fff}
+.run{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.5}
+.run code{font-size:12px}
+select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 10px;font-size:16px}
+.grp{margin-top:12px}
+.grp h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.grp h3 button{border:0;background:none;color:var(--vioink);font-size:13px;cursor:pointer;padding:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px;border:1px solid var(--line);border-radius:6px;font-size:14px;cursor:pointer;user-select:none;background:var(--bg)}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:var(--vio2);border-color:var(--vio);color:var(--vioink);font-weight:600}
+.chip:has(input:focus-visible){outline:3px solid #60a5fa}
+.chip.off{opacity:.45;cursor:not-allowed}
+.diffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.diffs .chip{justify-content:center}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.d1{background:var(--easy)}.d2{background:var(--mid)}.d3{background:var(--hard)}
+.opt{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--vio);flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px}
+.tabs button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:4px;font-weight:600;cursor:pointer;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.gen{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gen select{width:auto;min-height:44px}
+.btn{min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.main{background:var(--vio);border-color:var(--vio);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn[aria-expanded=true]{background:var(--vio2);border-color:var(--vio);color:var(--vioink)}
+.match{font-size:14px;color:var(--mute);margin:-4px 0 14px}
+.search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:0 12px;font-size:16px;margin-bottom:14px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 16px;margin-bottom:14px}
+.task.gone{transition:opacity .25s,transform .25s;opacity:0;transform:translateX(12px)}
+#doneN{font-weight:500;opacity:.7}
+.th{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.th h3{font-size:19px;font-weight:800;line-height:1.25}
+.num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute);white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.pill.c{color:var(--vioink)}
+.pill.combo{background:var(--vio2);border-color:transparent;color:var(--vioink)}
+.z{margin:0 0 8px}
+.z code,.ex code,.run code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radius:3px}
+.ex{font-size:14px;color:var(--mute);margin:0 0 10px}
+.ex b{color:var(--ink);font-weight:600}
+.note{font-size:13.5px;background:var(--vio2);color:var(--vioink);border-radius:4px;padding:7px 10px;margin:0 0 10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.done-l{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:38px}
+.done-l input{width:20px;height:20px;accent-color:var(--easy)}
+.panel{margin-top:12px}
+.panel[hidden]{display:none}
+ol.alg{margin:0;padding:12px 14px 12px 40px;background:var(--bg);border:1px solid var(--line);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7}
+ol.alg ul{margin:0;padding-left:4px;list-style:none}
+ol.alg ul li::before{content:'↳ ';color:var(--mute)}
+.codebox{position:relative;background:var(--code);color:var(--codeink);border-radius:4px;overflow:hidden}
+.codebox .cbar{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;font-size:12.5px;color:#a9a4bd;border-bottom:1px solid #2a2735}
+.codebox .cbar button{border:1px solid #3a3648;background:#221f2c;color:#e6e3ef;border-radius:3px;min-height:32px;padding:0 12px;font-size:13px;cursor:pointer}
+pre{margin:0;padding:14px;overflow-x:auto;font:13.5px/1.6 'JetBrains Mono',ui-monospace,monospace;tab-size:4}
+.k{color:#c792ea}.s{color:#c3e88d}.n{color:#f78c6c}.cm{color:#7f7b91;font-style:italic}.ty{color:#82aaff}
+table.ctl{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:10px}
+table.ctl th,table.ctl td{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+table.ctl th{font-size:12.5px;color:var(--mute);font-weight:600}
+table.ctl td:nth-child(2){font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:6px;padding:28px;text-align:center;color:var(--mute)}
+.more{display:block;margin:6px auto 0}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--easy);width:0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-family:Inter,sans-serif}.stack td:empty{display:none}.th h3{font-size:17px}.th{flex-direction:column;gap:2px}.num{white-space:normal}}
+@media(prefers-reduced-motion:no-preference){.task.fresh{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+.foot{border-top:1px solid var(--line);padding:20px max(4vw,16px) 32px;font-size:14px;color:var(--mute)}
+.foot p{max-width:calc(1340px - 2 * max(4vw,16px));margin:0 auto}
+/* detail */
+.task{cursor:pointer}.task:hover{border-color:light-dark(#b9c8e6,#3a4767)}
+.task .btn,.task a,.task label,.task .panel{cursor:auto}.task .btn,.task label{cursor:pointer}
+dialog#detail{width:min(1040px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0 / .25)}
+dialog#detail::backdrop{background:rgb(10 14 30 / .55)}
+.dbody{padding:22px 24px 26px;max-height:calc(100vh - 26px);overflow:auto}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dhead h2{font-size:clamp(22px,2.6vw,28px);font-weight:800;line-height:1.15}
+.x{border:1px solid var(--line);background:var(--bg);width:40px;height:40px;border-radius:4px;cursor:pointer;flex:none;font-size:16px}
+.dsec{font-size:15px;font-weight:800;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
+.algwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.algwrap{grid-template-columns:minmax(0,1fr)}.dbody{padding:16px}}
+.flow{padding:14px 10px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow-x:auto;display:flex;justify-content:center;color:var(--ink)}
+.fsvg{display:block;font:12px Inter,system-ui,sans-serif;color:var(--ink)}
+.fsvg text{fill:var(--ink)}
+.fs{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.fd{fill:light-dark(#eef3fd,#1b2540)}
+.fa,.fp{fill:none;stroke:var(--mute);stroke-width:1.4}
+.fa{marker-end:url(#ah)}
+.fsvg marker path{fill:var(--mute)}
+.fsvg .fyn{font-size:11px;font-weight:600;fill:var(--vioink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin:8px 0 0;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+/* vlastní select */
+.dd{position:relative}
+.dd-b{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px;text-align:left;cursor:pointer}
+.dd-b::after{content:'';width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .15s;flex:none}
+.dd-b[aria-expanded=true]{border-color:var(--vio)}
+.dd-b[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+.dd-l{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;max-height:320px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 24px rgb(0 0 0 / .12)}
+.dd-l li{padding:9px 10px;border-radius:3px;cursor:pointer;font-size:15px;white-space:nowrap}
+.dd-l li:hover,.dd-l li:focus{background:var(--bg);outline:none}
+.dd-l li[aria-selected=true]{background:var(--vio2);color:var(--vioink);font-weight:600}
+.gen .dd{width:80px}
+.gen .dd-l{right:0;left:auto}
+/* scrollbary */
+*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+:root{--sb:light-dark(#c3cddd,#34405a);--sbh:light-dark(#8ea3c4,#50628a)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:3px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--sbh);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
+pre::-webkit-scrollbar-thumb{background:#3a3648;background-clip:padding-box}
+pre{scrollbar-color:#3a3648 transparent}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>C# cvičebnice</h1>
+  <p>Vygeneruje ti zadání podle toho, co už umíš. Podle učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a>.</p>
+  <button class="btn jump" id="jump">Přeskočit na zadání ↓</button>
+</header>
+
+<div class="wrap">
+  <aside>
+    <section class="box">
+      <h2>Typ aplikace</h2>
+      <div class="seg" id="mode" role="group" aria-label="Typ aplikace">
+        <button data-m="top">Konzole</button>
+        <button data-m="main">Konzole s Main</button>
+        <button data-m="win">WinForms</button>
+      </div>
+      <div class="run" id="runInfo"></div>
+    </section>
+
+    <section class="box">
+      <h2>Probraná látka</h2>
+            <select id="upto"></select>
+      <div id="cats"></div>
+      <label class="opt"><input type="checkbox" id="optEarlier" checked><span>Povolit látku z dřívějších kapitol</span></label>
+      <label class="opt"><input type="checkbox" id="optAll"><span>Jen úlohy kombinující všechny vybrané</span></label>
+    </section>
+
+    <section class="box">
+      <h2>Obtížnost</h2>
+      <div class="diffs" id="diffs">
+        <label class="chip"><input type="checkbox" value="1" checked><span class="dot d1"></span>Lehká</label>
+        <label class="chip"><input type="checkbox" value="2" checked><span class="dot d2"></span>Střední</label>
+        <label class="chip"><input type="checkbox" value="3" checked><span class="dot d3"></span>Těžká</label>
+      </div>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+      <p class="hint" id="progTxt"></p>
+    </section>
+  </aside>
+
+  <main id="tasks">
+    <div class="bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabSet" aria-selected="true">Moje sada</button>
+        <button role="tab" id="tabLib" aria-selected="false">Celá knihovna</button>
+        <button role="tab" id="tabDone" aria-selected="false">Vyřešeno <span id="doneN"></span></button>
+      </div>
+      <div class="gen" id="genBox">
+                <select id="count"><option>5</option><option selected>10</option><option>20</option><option>40</option></select>
+        <button class="btn main" id="genBtn">Vygenerovat sadu</button>
+      </div>
+    </div>
+    <p class="match" id="match"></p>
+    <input class="search" id="search" type="search" placeholder="Hledat…" hidden>
+    <div id="list"></div>
+  </main>
+</div>
+<footer class="foot">
+  <p>Kategorie, jejich pořadí a zápis algoritmů v krocích vychází z učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a> (<a href="https://github.com/dawissl/hradebni-pgm" target="_blank" rel="noopener">dawissl</a>). Odkazy u štítků kategorií vedou na příslušné kapitoly. Zadání a vzorová řešení na této stránce nejsou převzatá z učebnice.</p>
+</footer>
+<dialog id="detail" aria-label="Detail zadání"><div class="dbody"></div></dialog>
+<!--SCRIPTS-->
+</body>
+</html>
