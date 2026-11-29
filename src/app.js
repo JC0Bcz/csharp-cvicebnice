@@ -148,6 +148,7 @@ function renderStats() {
   const doneN = tot.filter(t => st.done.has(t.id)).length;
   $('#progBar').style.width = (doneN / tot.length * 100) + '%';
   $('#progTxt').textContent = `Hotovo ${doneN} z ${tot.length} úloh`;
+  if (typeof renderPlayer === 'function') renderPlayer();
 }
 
 function renderSide() {
@@ -295,7 +296,7 @@ function openDetail(id, v, key) {
   const conv = st.mode === 'win' && !t.isWin;
   const steps = val(t.a, p).concat(['Konec']);
   const d = $('#detail');
-  delete d.dataset.proj;
+  delete d.dataset.proj; delete d.dataset.profile;
   d.dataset.id = id; d.dataset.v = v; d.dataset.key = key || '';
   d.querySelector('.dbody').innerHTML = `
     <div class="dhead"><div><h2>${esc(val(t.t, p))}</h2>
@@ -342,7 +343,10 @@ async function handleAct(btn, root, inDetail) {
 }
 function setDone(root, checked) {
   const id = root.dataset.id;
+  const before = xpTotal();
   checked ? st.done.add(id) : st.done.delete(id); store.set('done', [...st.done]);
+  if (checked) addActivity('t:' + id);
+  gained(before);
   renderStats();
   const art = $(`#list .task[data-id="${id}"]`);
   if (art) art.classList.add('gone');
@@ -363,6 +367,7 @@ $('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 $('#detail').addEventListener('click', e => {
   const d = $('#detail');
   if (e.target === d) { d.close(); return; }
+  if (d.dataset.profile) { if (e.target.closest('[data-act=close]')) d.close(); return; }
   const btn = e.target.closest('[data-act]');
   if (!btn || btn.tagName === 'INPUT') return;
   if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
@@ -407,7 +412,7 @@ function projComment(pr) {
 function openProject(id) {
   const pr = projById(id); if (!pr) return;
   const d = $('#detail');
-  d.dataset.proj = id;
+  d.dataset.proj = id; delete d.dataset.profile;
   const g = st.proj[id] || [];
   const miss = projMissing(pr);
   d.querySelector('.dbody').innerHTML = `
@@ -440,13 +445,113 @@ function projAct(btn, id) {
   }
 }
 function toggleGoal(id, i, on) {
+  const before = xpTotal();
   const g = st.proj[id] || []; g[i] = on; st.proj[id] = g; store.set('proj', st.proj);
+  if (on) addActivity(`p:${id}:${i}`);
+  gained(before);
   const pr = projById(id);
   const h = $('#detail .dsec .num'); if (h) h.textContent = `${projDone(pr)}/${pr.goals.length}`;
   if (st.tab === 'proj') render();
 }
 $('#list').addEventListener('click', e => { const pa = e.target.closest('.proj'); if (pa && !e.target.closest('a')) openProject(pa.dataset.proj); }, true);
 $('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('proj')) openProject(e.target.dataset.proj); });
+
+// ---------- XP, levely, denní série ----------
+const XP_TASK = { 1: 10, 2: 20, 3: 35 }, XP_GOAL = 25, XP_PROJECT = 100, DAILY_GOAL = 3;
+const LEVELS = [
+  [0, 'Hello World'], [40, 'Klávesový nováček'], [100, 'Lovec bugů'], [180, 'Pán proměnných'], [280, 'Krotitel podmínek'],
+  [400, 'Cyklista'], [550, 'Správce polí'], [730, 'Mistr řetězců'], [950, 'Metodik'], [1200, 'Rekurzivní mág'],
+  [1500, 'Objektový architekt'], [1850, 'Junior developer'], [2250, 'Senior developer'], [2700, 'Code ninja'], [3200, 'Hradební legenda'], [3800, 'Velmistr C#'],
+];
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+st.days = store.get('days', {});
+function addActivity(what) {
+  const k = dayKey(); const seen = store.get('seen', {}); const list = seen[k] || [];
+  if (list.includes(what)) return; // odškrtnout a znovu zaškrtnout se nepočítá dvakrát
+  store.set('seen', { [k]: list.concat(what) });
+  st.days[k] = (st.days[k] || 0) + 1; store.set('days', st.days); const s = streak(); if (s > store.get('best', 0)) store.set('best', s); }
+function streak() {
+  const d = new Date(); let n = 0;
+  if (!st.days[dayKey(d)]) d.setDate(d.getDate() - 1); // dnes ještě nic → série trvá, pokud byl aktivní včera
+  while (st.days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function xpTotal() {
+  let xp = 0;
+  st.done.forEach(id => { const t = byId(id); if (t) xp += XP_TASK[t.d]; });
+  PROJECTS.forEach(pr => { const n = projDone(pr); xp += n * XP_GOAL + (n === pr.goals.length ? XP_PROJECT : 0); });
+  return xp;
+}
+function levelOf(xp) {
+  let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++;
+  const cur = LEVELS[i][0], next = LEVELS[i + 1] ? LEVELS[i + 1][0] : null;
+  return { n: i + 1, name: LEVELS[i][1], cur, next, pct: next ? (xp - cur) / (next - cur) * 100 : 100 };
+}
+const FLAME = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6.5 1-9.5z" fill="currentColor"/></svg>';
+function badges() {
+  const done = [...st.done].map(byId).filter(Boolean);
+  const cats = new Set(); done.forEach(t => t.c.forEach(c => cats.add(c)));
+  const projDoneN = PROJECTS.filter(pr => projDone(pr) === pr.goals.length).length;
+  const best = Math.max(store.get('best', 0), streak());
+  const dyn = projById('pr-dynamo');
+  return [
+    ['První krok', 'Vyřeš první úlohu', done.length >= 1],
+    ['Rozjezd', 'Vyřeš 10 úloh', done.length >= 10],
+    ['Padesátka', 'Vyřeš 50 úloh', done.length >= 50],
+    ['Stovkař', 'Vyřeš 100 úloh', done.length >= 100],
+    ['Těžká váha', 'Vyřeš 5 těžkých úloh', done.filter(t => t.d === 3).length >= 5],
+    ['Všestranný', 'Úlohy z 10 různých kategorií', cats.size >= 10],
+    ['Denní cíl', `Vyřeš ${DAILY_GOAL} věci za jeden den`, Object.values(st.days).some(n => n >= DAILY_GOAL)],
+    ['Série 3', '3 dny v řadě', best >= 3],
+    ['Týden v kuse', '7 dní v řadě', best >= 7],
+    ['Měsíc v kuse', '30 dní v řadě', best >= 30],
+    ['WinFormista', 'Vyřeš úlohu ve WinForms', done.some(t => t.isWin)],
+    ['Stavitel', 'Dokonči první projekt', projDoneN >= 1],
+    ['Architekt', 'Dokonči 5 projektů', projDoneN >= 5],
+    ['Srdcař', 'Dokonči projekt Statistiky Dynama', dyn && projDone(dyn) === dyn.goals.length],
+  ];
+}
+function renderPlayer() {
+  const xp = xpTotal(), L = levelOf(xp), s = streak(), today = st.days[dayKey()] || 0;
+  $('#player').innerHTML = `<button class="pl" id="plBtn" aria-label="Profil a odznaky">
+    <span class="lvl">${L.n}</span>
+    <span class="plmain"><b>${esc(L.name)}</b><span class="xpbar"><i style="width:${L.pct}%"></i></span><span class="xptxt">${xp} XP${L.next ? ` · další level za ${L.next - xp} XP` : ' · maximální level'}</span></span>
+  </button>
+  <div class="plrow"><span class="streak${today ? ' on' : ''}">${FLAME}<b>${s}</b> ${s === 1 ? 'den' : s >= 2 && s <= 4 ? 'dny' : 'dní'} v řadě</span>
+  <span class="daily">Dnes ${Math.min(today, DAILY_GOAL)}/${DAILY_GOAL}<span class="dots">${Array.from({ length: DAILY_GOAL }, (_, i) => `<i class="${i < today ? 'f' : ''}"></i>`).join('')}</span></span></div>
+  ${!today && s ? '<p class="hint warn-t">Dnes jsi ještě nic nevyřešil – udrž sérii!</p>' : ''}`;
+}
+function toast(html, big) {
+  const t = document.createElement('div'); t.className = 'toast' + (big ? ' big' : ''); t.innerHTML = html;
+  const d = $('#detail'); let box = $('#toasts');
+  if (d.open) { box = d.querySelector('.tbox'); if (!box) { box = document.createElement('div'); box.className = 'tbox'; d.appendChild(box); } }
+  box.appendChild(t); setTimeout(() => t.classList.add('out'), big ? 3200 : 1600); setTimeout(() => t.remove(), big ? 3700 : 2100);
+}
+function gained(before) {
+  const after = xpTotal(); renderPlayer();
+  if (after > before) toast(`+${after - before} XP`);
+  const a = levelOf(before), b = levelOf(after);
+  if (b.n > a.n) toast(`<small>Nový level ${b.n}</small><b>${esc(b.name)}</b>`, true);
+  if ((st.days[dayKey()] || 0) === DAILY_GOAL && after > before) toast('<small>Denní cíl splněn</small><b>Série pokračuje</b>', true);
+}
+function openProfile() {
+  const d = $('#detail'); d.dataset.profile = '1'; delete d.dataset.proj;
+  const xp = xpTotal(), L = levelOf(xp), best = Math.max(store.get('best', 0), streak());
+  const cal = []; const day = new Date(); day.setDate(day.getDate() - 34);
+  for (let i = 0; i < 35; i++) { const k = dayKey(day); const n = st.days[k] || 0; cal.push(`<i class="c${Math.min(n, 4)}" title="${day.getDate()}. ${day.getMonth() + 1}.: ${n}"></i>`); day.setDate(day.getDate() + 1); }
+  d.querySelector('.dbody').innerHTML = `
+    <div class="dhead"><div><h2>Level ${L.n}: ${esc(L.name)}</h2><p class="hint" style="margin-top:4px">${xp} XP · série ${streak()} · nejdelší série ${best} · vyřešeno ${st.done.size} úloh</p></div>
+    <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
+    <p class="hint">Lehká úloha ${XP_TASK[1]} XP, střední ${XP_TASK[2]} XP, těžká ${XP_TASK[3]} XP, etapa projektu ${XP_GOAL} XP, dokončený projekt +${XP_PROJECT} XP. Sérii držíš, když každý den něco vyřešíš.</p>
+    <h3 class="dsec">Posledních 5 týdnů</h3><div class="cal">${cal.join('')}</div>
+    <h3 class="dsec">Odznaky</h3>
+    <div class="badges">${badges().map(([n, d2, ok]) => `<div class="bdg${ok ? ' ok' : ''}"><b>${esc(n)}</b><span>${esc(d2)}</span></div>`).join('')}</div>
+    <h3 class="dsec">Levely</h3>
+    <ol class="ladder">${LEVELS.map(([x, n], i) => `<li class="${i + 1 < L.n ? 'past' : i + 1 === L.n ? 'now' : ''}"><span>${i + 1}</span><b>${esc(n)}</b><em>${x} XP</em></li>`).join('')}</ol>`;
+  if (!d.open) d.showModal();
+  d.querySelector('.dbody').scrollTop = 0;
+}
+$('#player').addEventListener('click', e => { if (e.target.closest('#plBtn')) openProfile(); });
 
 // start
 if (!['top', 'main', 'win'].includes(st.mode)) st.mode = 'top';
