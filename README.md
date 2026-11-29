@@ -5,6 +5,7 @@
 Generátor zadání na procvičování programování v C#. Vybereš, co už umíš, a stránka ti vygeneruje zadání. Když vybereš víc kategorií, dostaneš i úlohy, které je kombinují.
 
 - 162 úloh ve třech obtížnostech; každá úloha má mnoho variant zadání (jiná čísla, data, témata), dohromady přes 47 000 zadání
+- 12 projektů – větší programy po etapách (Šibenice, Piškvorky, Hledání min, Had, Textová adventura, Statistiky Dynama, Pexeso ve WinForms…) s bonusy a vzorovým řešením
 - ke každému zadání algoritmus v krocích a vývojový diagram
 - vzorové řešení pro konzoli (top-level statements i `class Program` s `Main`) a pro WinForms
 - kopírování zadání jako komentáře do kódu, označování hotových úloh
@@ -17,6 +18,6 @@ Kategorie, jejich pořadí, zápis algoritmů v krocích a symboly vývojových 
 ## Struktura
 
 - `index.html` – hotová stránka (jeden soubor, běží bez serveru)
-- `src/` – zdrojáky: `engine.js` (generátor a převod kódu), `t1`–`t8` (šablony úloh), `flow.js` (vývojový diagram), `app.js` (UI), `shell.html` (HTML a CSS)
+- `src/` – zdrojáky: `engine.js` (generátor a převod kódu), `t1`–`t10` (úlohy), `projects.js` (projekty), `flow.js` (vývojový diagram), `app.js` (UI), `shell.html` (HTML a CSS)
 - `src/build.py` – poskládá `index.html` ze zdrojáků
 - `src/test.js` – projde vygenerované varianty a hledá chyby v generátoru (`node src/test.js`)

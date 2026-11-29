@@ -167,11 +167,12 @@ function render(fresh) {
   const vars = pool.reduce((a, t) => a + variantsFor(t, st.mode), 0);
   const combos = pool.filter(t => score(t) >= 2).length;
   $('#match').textContent = pool.length ? `${pool.length} úloh · ${vars.toLocaleString('cs-CZ')} různých zadání · ${combos} kombinovaných úloh` : '';
-  $('#tabSet').setAttribute('aria-selected', st.tab === 'set'); $('#tabLib').setAttribute('aria-selected', st.tab === 'lib'); $('#tabDone').setAttribute('aria-selected', st.tab === 'done');
+  $('#tabSet').setAttribute('aria-selected', st.tab === 'set'); $('#tabLib').setAttribute('aria-selected', st.tab === 'lib'); $('#tabDone').setAttribute('aria-selected', st.tab === 'done'); $('#tabProj').setAttribute('aria-selected', st.tab === 'proj');
   $('#search').hidden = st.tab !== 'lib'; $('#genBox').style.visibility = st.tab === 'set' ? 'visible' : 'hidden';
   const dn = TASKS.filter(t => st.done.has(t.id) && availableIn(t, st.mode)).length; $('#doneN').textContent = dn ? dn : '';
-  $('#match').hidden = st.tab === 'done';
+  $('#match').hidden = st.tab === 'done' || st.tab === 'proj';
   const list = $('#list');
+  if (st.tab === 'proj') { renderProjects(list); return; }
   if (st.tab === 'done') {
     const done = TASKS.filter(t => st.done.has(t.id) && availableIn(t, st.mode)).sort((a, b) => a.d - b.d);
     list.innerHTML = done.length ? done.map((t, i) => card({ id: t.id, v: st.mode === 'win' && !t.isWin ? t.winVariants[0] : 0 }, i, true)).join('') : '<div class="empty">Zatím nic. Úlohy označené jako hotové se přesunou sem.</div>';
@@ -249,6 +250,7 @@ $('#jump').addEventListener('click', () => $('#tasks').scrollIntoView({ behavior
 $('#tabSet').addEventListener('click', () => { st.tab = 'set'; render(); });
 $('#tabLib').addEventListener('click', () => { st.tab = 'lib'; st.libShown = 30; render(); });
 $('#tabDone').addEventListener('click', () => { st.tab = 'done'; render(); });
+$('#tabProj').addEventListener('click', () => { st.tab = 'proj'; render(); });
 $('#search').addEventListener('input', e => { st.q = e.target.value; st.libShown = 30; render(); });
 // ---------- zadání jako komentář ----------
 function taskComment(t, p) {
@@ -293,6 +295,7 @@ function openDetail(id, v, key) {
   const conv = st.mode === 'win' && !t.isWin;
   const steps = val(t.a, p).concat(['Konec']);
   const d = $('#detail');
+  delete d.dataset.proj;
   d.dataset.id = id; d.dataset.v = v; d.dataset.key = key || '';
   d.querySelector('.dbody').innerHTML = `
     <div class="dhead"><div><h2>${esc(val(t.t, p))}</h2>
@@ -361,9 +364,89 @@ $('#detail').addEventListener('click', e => {
   const d = $('#detail');
   if (e.target === d) { d.close(); return; }
   const btn = e.target.closest('[data-act]');
-  if (btn && btn.tagName !== 'INPUT') handleAct(btn, d, true);
+  if (!btn || btn.tagName === 'INPUT') return;
+  if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
 });
-$('#detail').addEventListener('change', e => { if (e.target.dataset.act === 'done') setDone($('#detail'), e.target.checked); });
+$('#detail').addEventListener('change', e => {
+  const d = $('#detail');
+  if (d.dataset.proj && e.target.dataset.act === 'goal') { toggleGoal(d.dataset.proj, +e.target.dataset.i, e.target.checked); return; }
+  if (e.target.dataset.act === 'done') setDone(d, e.target.checked);
+});
+
+// ---------- projekty ----------
+st.proj = store.get('proj', {});
+const projFor = mode => PROJECTS.filter(pr => mode === 'win' ? !!pr.wf : !pr.wf);
+const projById = id => PROJECTS.find(p => p.id === id);
+function projMissing(pr) { const { allowed } = allowedSet(); return pr.c.filter(c => !allowed.has(c)); }
+function projDone(pr) { const g = st.proj[pr.id] || []; return pr.goals.filter((_, i) => g[i]).length; }
+const PDIFF = { 2: 'Střední projekt', 3: 'Velký projekt' };
+function renderProjects(list) {
+  const items = projFor(st.mode).map(pr => ({ pr, miss: projMissing(pr) })).sort((a, b) => a.miss.length - b.miss.length || a.pr.d - b.pr.d);
+  list.innerHTML = '<p class="match">Větší programy po etapách. Etapy si odškrtávej, řešení je schované v detailu.</p>' + items.map(({ pr, miss }) => {
+    const done = projDone(pr), n = pr.goals.length;
+    return `<article class="task proj" tabindex="0" data-proj="${pr.id}">
+  <div class="th"><h3>${esc(pr.t)}</h3><span class="num">${done}/${n} etap</span></div>
+  <div class="meta"><span class="pill"><span class="dot d${pr.d}"></span>${PDIFF[pr.d]}</span>${pr.c.filter(c => !BASICS.includes(c)).map(c => `<span class="pill c${miss.includes(c) ? ' miss' : ''}">${esc(CAT[c].name)}</span>`).join('')}</div>
+  <p class="z">${pr.z}</p>
+  ${miss.length ? `<p class="note warn">Ještě nemáš probrané: ${miss.map(c => esc(CAT[c].name)).join(', ')}</p>` : ''}
+  <div class="pbar"><i style="width:${done / n * 100}%"></i></div>
+</article>`;
+  }).join('');
+}
+function projComment(pr) {
+  const tmp = document.createElement('div');
+  const txt = h => { tmp.innerHTML = h; return tmp.textContent; };
+  const wrap = (line, w = 90) => { const out = []; let cur = ''; for (const word of line.split(' ')) { if ((cur + ' ' + word).trim().length > w) { out.push(cur.trim()); cur = word; } else cur += ' ' + word; } if (cur.trim()) out.push(cur.trim()); return out; };
+  const lines = [`PROJEKT: ${pr.t} (${PDIFF[pr.d].toLowerCase()})`, ''];
+  lines.push(...wrap(txt(pr.z)), '', 'Etapy:');
+  pr.goals.forEach((g, i) => wrap(`${i + 1}. ${txt(g)}`, 86).forEach((l, j) => lines.push(j ? '   ' + l : l)));
+  lines.push('', 'Bonus:');
+  pr.bonus.forEach(b => wrap('- ' + txt(b), 86).forEach((l, j) => lines.push(j ? '  ' + l : l)));
+  return '/*\n' + lines.map(l => l ? ' * ' + l : ' *').join('\n') + '\n */\n';
+}
+function openProject(id) {
+  const pr = projById(id); if (!pr) return;
+  const d = $('#detail');
+  d.dataset.proj = id;
+  const g = st.proj[id] || [];
+  const miss = projMissing(pr);
+  d.querySelector('.dbody').innerHTML = `
+    <div class="dhead"><div><h2>${esc(pr.t)}</h2>
+      <div class="meta"><span class="pill"><span class="dot d${pr.d}"></span>${PDIFF[pr.d]}</span>${pr.c.filter(c => !BASICS.includes(c)).map(c => `<a class="pill c${miss.includes(c) ? ' miss' : ''}" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('')}</div></div>
+      <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
+    <p class="z">${pr.z}</p>
+    <div class="acts"><button class="btn sm" data-act="pcz">Kopírovat zadání</button></div>
+    <h3 class="dsec">Etapy <span class="num">${projDone(pr)}/${pr.goals.length}</span></h3>
+    <ol class="goals">${pr.goals.map((t, i) => `<li><label><input type="checkbox" data-act="goal" data-i="${i}" ${g[i] ? 'checked' : ''}><span>${t}</span></label></li>`).join('')}</ol>
+    <h3 class="dsec">Ukázka běhu</h3>
+    <pre class="sample">${esc(pr.out)}</pre>
+    <h3 class="dsec">Bonus navíc</h3>
+    <ul class="bonus">${pr.bonus.map(b => `<li>${b}</li>`).join('')}</ul>
+    <h3 class="dsec">Vzorové řešení</h3>
+    <button class="btn sm" data-act="sol" aria-expanded="false">Zobrazit řešení</button>
+    <div class="panel" data-panel="sol" hidden></div>`;
+  if (!d.open) d.showModal();
+  d.querySelector('.dbody').scrollTop = 0;
+}
+function projAct(btn, id) {
+  const pr = projById(id); const act = btn.dataset.act;
+  if (act === 'close') $('#detail').close();
+  else if (act === 'pcz') copyText(projComment(pr), btn, btn.textContent);
+  else if (act === 'copy') copyText(buildSolution(pr, pr.p, st.mode).code, btn, 'Kopírovat');
+  else if (act === 'sol') {
+    const panel = $('#detail [data-panel="sol"]'); const open = panel.hidden;
+    if (open && !panel.innerHTML) panel.innerHTML = solHtml(pr, pr.p);
+    panel.hidden = !open; btn.setAttribute('aria-expanded', open); btn.textContent = open ? 'Skrýt řešení' : 'Zobrazit řešení';
+  }
+}
+function toggleGoal(id, i, on) {
+  const g = st.proj[id] || []; g[i] = on; st.proj[id] = g; store.set('proj', st.proj);
+  const pr = projById(id);
+  const h = $('#detail .dsec .num'); if (h) h.textContent = `${projDone(pr)}/${pr.goals.length}`;
+  if (st.tab === 'proj') render();
+}
+$('#list').addEventListener('click', e => { const pa = e.target.closest('.proj'); if (pa && !e.target.closest('a')) openProject(pa.dataset.proj); }, true);
+$('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('proj')) openProject(e.target.dataset.proj); });
 
 // start
 if (!['top', 'main', 'win'].includes(st.mode)) st.mode = 'top';

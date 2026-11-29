@@ -136,6 +136,21 @@ dialog#detail::backdrop{background:rgb(10 14 30 / .55)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin:8px 0 0;align-items:center}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend svg{flex:none}
+/* projekty */
+.pill.miss{color:var(--hard);border-color:currentColor;background:none}
+.note.warn{background:light-dark(#fff1e8,#2e1b12);color:var(--hard)}
+.pbar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
+.pbar i{display:block;height:100%;background:var(--easy)}
+ol.goals{margin:0;padding:0;list-style:none;counter-reset:g}
+ol.goals li{counter-increment:g;border:1px solid var(--line);border-radius:4px;margin-bottom:6px;background:var(--bg)}
+ol.goals label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;cursor:pointer}
+ol.goals input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--easy);flex:none}
+ol.goals span::before{content:counter(g) ". ";font-weight:700;color:var(--vioink)}
+ol.goals input:checked+span{color:var(--mute);text-decoration:line-through}
+ol.goals code,ul.bonus code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--card);border:1px solid var(--line);padding:0 4px;border-radius:3px}
+pre.sample{background:var(--code);color:var(--codeink);border-radius:4px;font-size:13px}
+ul.bonus{margin:0;padding-left:20px}ul.bonus li{margin-bottom:4px}
+.dsec .num{font-weight:600;margin-left:6px}
 /* vlastní select */
 .dd{position:relative}
 .dd-b{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px;text-align:left;cursor:pointer}
@@ -205,6 +220,7 @@ pre{scrollbar-color:#3a3648 transparent}
       <div class="tabs" role="tablist">
         <button role="tab" id="tabSet" aria-selected="true">Moje sada</button>
         <button role="tab" id="tabLib" aria-selected="false">Celá knihovna</button>
+        <button role="tab" id="tabProj" aria-selected="false">Projekty</button>
         <button role="tab" id="tabDone" aria-selected="false">Vyřešeno <span id="doneN"></span></button>
       </div>
       <div class="gen" id="genBox">
