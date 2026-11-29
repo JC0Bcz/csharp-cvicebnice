@@ -166,7 +166,7 @@ function render(fresh) {
   const pool = matching();
   const vars = pool.reduce((a, t) => a + variantsFor(t, st.mode), 0);
   const combos = pool.filter(t => score(t) >= 2).length;
-  $('#match').textContent = pool.length ? `${pool.length} úloh · ${combos} kombinovaných` : '';
+  $('#match').textContent = pool.length ? `${pool.length} úloh · ${vars.toLocaleString('cs-CZ')} různých zadání · ${combos} kombinovaných úloh` : '';
   $('#tabSet').setAttribute('aria-selected', st.tab === 'set'); $('#tabLib').setAttribute('aria-selected', st.tab === 'lib'); $('#tabDone').setAttribute('aria-selected', st.tab === 'done');
   $('#search').hidden = st.tab !== 'lib'; $('#genBox').style.visibility = st.tab === 'set' ? 'visible' : 'hidden';
   const dn = TASKS.filter(t => st.done.has(t.id) && availableIn(t, st.mode)).length; $('#doneN').textContent = dn ? dn : '';

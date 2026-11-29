@@ -1,5 +1,5 @@
 const fs = require('fs'), vm = require('vm');
-const files = ['engine.js', 't1_zaklady.js', 't2_podminky_cykly.js', 't3_pole_kolekce.js', 't4_retezce_metody.js', 't5_metody_soubory.js', 't6_oop_pokrocile.js', 't7_winforms.js', 't8_kombinace.js'];
+const files = ['engine.js', 't1_zaklady.js', 't2_podminky_cykly.js', 't3_pole_kolekce.js', 't4_retezce_metody.js', 't5_metody_soubory.js', 't6_oop_pokrocile.js', 't7_winforms.js', 't8_kombinace.js','t9_dalsi_zaklady.js','t10_dalsi_pokrocile.js'];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace(/^if \(typeof module.*$/m, '')).join('\n;\n');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(src + '\n;globalThis.E={TASKS,CAT,buildSolution,params,val,prepare,availableIn,variantsFor,variantAllowed,catsOf};', ctx);

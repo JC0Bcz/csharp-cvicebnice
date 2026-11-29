@@ -4,7 +4,7 @@
 
 Generátor zadání na procvičování programování v C#. Vybereš, co už umíš, a stránka ti vygeneruje zadání. Když vybereš víc kategorií, dostaneš i úlohy, které je kombinují.
 
-- 129 šablon úloh ve třech obtížnostech, každá v mnoha variantách (jiná čísla, data, témata)
+- 162 úloh ve třech obtížnostech; každá úloha má mnoho variant zadání (jiná čísla, data, témata), dohromady přes 47 000 zadání
 - ke každému zadání algoritmus v krocích a vývojový diagram
 - vzorové řešení pro konzoli (top-level statements i `class Program` s `Main`) a pro WinForms
 - kopírování zadání jako komentáře do kódu, označování hotových úloh
