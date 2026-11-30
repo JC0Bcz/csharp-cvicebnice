@@ -19,6 +19,7 @@
 --code:#16141d;--codeink:#e6e3ef}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0}
 a{color:var(--vioink)}
@@ -186,6 +187,88 @@ ol.ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:
 .ladder li em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute)}
 .ladder li.past span{background:var(--easy);color:#fff}
 .ladder li.now{border-color:var(--vio);background:var(--vio2)}.ladder li.now span{background:var(--vio);color:#fff}
+/* přepínač a teorie */
+body.theory .jump{display:none!important}
+body.theory{--vio:#16a34a;--vio2:light-dark(#e6f6eb,#10291a);--vioink:light-dark(#15803d,#86efac)}
+.top{transition:background .3s}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.switch{position:relative;border:0;cursor:pointer;min-height:48px;padding:0 22px;border-radius:4px;background-size:cover;image-rendering:pixelated;color:#fff;font:700 16px Inter,sans-serif;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .55)}
+.switch span{position:relative;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
+.switch:hover{box-shadow:inset 0 0 0 2px #fff,0 4px 14px rgb(0 0 0 / .2)}
+.pxwipe{position:fixed;inset:0;z-index:200;display:grid;pointer-events:none}
+.pxwipe i{display:block;width:100%;aspect-ratio:1;transform:scale(0);transition:transform .22s steps(3) var(--d)}
+.pxwipe.in i{transform:scale(1.02)}
+.pxwipe.out i{transform:scale(0)}
+.chip small{font-size:11px;color:var(--mute);margin-left:2px}
+.thmodes{display:grid;gap:6px}
+.thmodes button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer;text-align:left}
+.thmodes button span{font-size:13px;color:var(--mute)}
+.thmodes button[aria-pressed=true]{border-color:var(--vio);background:var(--vio2);color:var(--vioink)}
+.thstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.thstats b{display:block;font:800 20px Manrope,sans-serif}.thstats span{font-size:12px;color:var(--mute)}
+#thMain{min-width:0}
+.thstart,.thq,.thend{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:clamp(18px,3vw,32px)}
+.thstart h2{font-size:28px;font-weight:800}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.types span{font-size:13px;padding:4px 10px;border-radius:4px;background:var(--vio2);color:var(--vioink);font-weight:600}
+.btn.big{min-height:52px;padding:0 34px;font-size:17px;margin:6px 0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.thtop{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.thdots{display:flex;gap:4px;flex-wrap:wrap}
+.thdots i{width:22px;height:8px;border-radius:2px;background:var(--line)}
+.thdots i.cur{background:var(--mute)}.thdots i.ok{background:var(--vio)}.thdots i.bad{background:var(--hard)}
+.thtime{position:relative;flex:1;max-width:320px;height:26px;background:var(--line);border-radius:4px;overflow:hidden}
+.thtime::before{content:'';position:absolute;inset:0;width:var(--p);max-width:100%;background:var(--vio);transition:width .2s linear}
+.thtime b{position:relative;display:block;text-align:center;line-height:26px;font-size:13px}
+.combo{font-weight:800;color:var(--mute);font-size:14px}.combo.hot{color:#ea580c}
+.thscore{margin-left:auto;font-size:14px;color:var(--mute)}
+.qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.qtype{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--vioink)}
+.qtext{font-size:clamp(19px,2.2vw,23px);font-weight:800;line-height:1.3;margin-bottom:14px}
+.thq .codebox{margin-bottom:14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.opts{grid-template-columns:minmax(0,1fr)}}
+.qopt{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer;text-align:left;font-size:16px}
+.qopt kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:3px;background:var(--card);border:1px solid var(--line);font:700 13px Inter,sans-serif}
+.qopt:hover:not(:disabled){border-color:var(--vio)}
+.qopt.sel,.bl.sel,.mt.sel{border-color:var(--vio);background:var(--vio2)}
+.qopt.ok,.bl.ok,.mt.ok,.ordres li.ok button{border-color:#16a34a;background:light-dark(#dcfce7,#11331d)}
+.qopt.bad,.bl.bad,.mt.bad,.ordres li.bad button{border-color:var(--hard);background:light-dark(#ffe8de,#3a1a10)}
+.qopt:disabled{cursor:default;opacity:1;color:inherit}
+.wrin{width:100%;min-height:52px;font:600 18px 'JetBrains Mono',monospace;padding:0 14px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.wrin:focus{outline:none;border-color:var(--vio)}
+.wrin.ok{border-color:#16a34a;background:light-dark(#dcfce7,#11331d)}.wrin.bad{border-color:var(--hard);background:light-dark(#ffe8de,#3a1a10)}
+.corr{margin:10px 0 0;font-size:15px}.corr code{font-family:'JetBrains Mono',monospace;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:3px}
+.buglines{display:flex;flex-direction:column;gap:3px;background:var(--code);padding:8px;border-radius:4px}
+.bl{display:flex;gap:12px;align-items:center;border:1.5px solid transparent;border-radius:3px;background:none;color:var(--codeink);padding:6px 8px;cursor:pointer;text-align:left}
+.bl em{font-style:normal;color:#7f7b91;width:18px;font:12px 'JetBrains Mono',monospace}
+.bl code{font:14px/1.5 'JetBrains Mono',monospace;white-space:pre}
+.bl:hover:not(:disabled){background:#2a2735}
+.bl.sel,.bl.ok,.bl.bad{color:var(--ink)}.bl.sel code,.bl.ok code,.bl.bad code{color:var(--ink)}
+.bl.sel span,.bl.ok span,.bl.bad span{color:var(--ink)}
+.ordpool{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;margin-bottom:10px}
+.ordit,.ordres button{border:1.5px solid var(--line);background:var(--bg);border-radius:4px;padding:9px 12px;cursor:pointer;text-align:left;font-size:15px}
+.ordit:hover{border-color:var(--vio)}
+.ordres{margin:0;padding-left:26px;display:flex;flex-direction:column;gap:5px}
+.ordres button{width:100%}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.match>div{display:flex;flex-direction:column;gap:6px}
+.mt{border:1.5px solid var(--line);background:var(--bg);border-radius:4px;padding:10px 12px;cursor:pointer;text-align:left;font-size:15px;min-height:46px}
+.mt small{display:block;font-size:12.5px;color:var(--vioink);margin-top:2px}
+.mt.paired{border-color:var(--vio)}
+.mt.used{opacity:.35}
+.mt:hover:not(:disabled){border-color:var(--vio)}
+.fb{margin-top:16px;padding:12px 14px;border-radius:4px;font-size:15px}
+.fb.ok{background:light-dark(#dcfce7,#11331d)}.fb.bad{background:light-dark(#ffe8de,#3a1a10)}
+.fb b{margin-right:6px}
+.qact{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+.thend{text-align:center}
+.thend .big{font:800 64px/1 Manrope,sans-serif;margin:0;color:var(--vio)}
+.thend .big small{font-size:28px;color:var(--mute)}
+.thend h2{font-size:24px;margin:8px 0 4px}
+ul.miss{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+ul.miss li{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px}
+ul.miss span{color:var(--mute)}
 /* vlastní select */
 .dd{position:relative}
 .dd-b{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px;text-align:left;cursor:pointer}
@@ -213,14 +296,17 @@ pre{scrollbar-color:#3a3648 transparent}
 </head>
 <body>
 <header class="top">
-  <h1>C# cvičebnice</h1>
-  <p>Vygeneruje ti zadání podle toho, co už umíš. Podle učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a>.</p>
+  <div class="hrow">
+    <div><h1 id="hTitle">C# cvičebnice</h1>
+    <p id="hSub">Vygeneruje ti zadání podle toho, co už umíš. Podle učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a>.</p></div>
+    <button class="switch" id="switchBtn"><span>Procvičování teorie →</span></button>
+  </div>
   <button class="btn jump" id="jump">Přeskočit na zadání ↓</button>
 </header>
 
-<div class="wrap">
+<div class="wrap" id="tasksView">
   <aside>
-    <section class="box player" id="player"></section>
+    <section class="box player player-slot" id="player"></section>
     <section class="box">
       <h2>Typ aplikace</h2>
       <div class="seg" id="mode" role="group" aria-label="Typ aplikace">
@@ -268,6 +354,16 @@ pre{scrollbar-color:#3a3648 transparent}
     <input class="search" id="search" type="search" placeholder="Hledat…" hidden>
     <div id="list"></div>
   </main>
+</div>
+
+<div class="wrap" id="theoryView" hidden>
+  <aside>
+    <section class="box player player-slot"></section>
+    <section class="box"><h2>Režim</h2><div class="thmodes" id="thModes"></div></section>
+    <section class="box"><h2>Kategorie</h2><div id="thCats"></div></section>
+    <section class="box"><h2>Statistika</h2><div class="thstats" id="thStats"></div></section>
+  </aside>
+  <main id="thMain"></main>
 </div>
 <footer class="foot">
   <p>Kategorie, jejich pořadí a zápis algoritmů v krocích vychází z učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a> (<a href="https://github.com/dawissl/hradebni-pgm" target="_blank" rel="noopener">dawissl</a>). Odkazy u štítků kategorií vedou na příslušné kapitoly. Zadání a vzorová řešení na této stránce nejsou převzatá z učebnice.</p>
@@ -3283,6 +3379,231 @@ private void buttonReceipt_Click(object sender, EventArgs e)
 }` },
 });
 
+// ===================== TEORIE: banka otázek =====================
+// typy: abc (výběr), tf (pravda/lež), wr (doplň), bug (najdi chybný řádek), ord (seřaď), mat (spoj dvojice)
+const THCATS = [{ id: 'alg', name: 'Algoritmizace a diagramy', url: BOOK + '02-algoritmus/', group: 'Úvod' }].concat(CATS);
+const THCAT = Object.fromEntries(THCATS.map(c => [c.id, c]));
+const QS = [];
+const abc = (c, q, o, a, e, code) => QS.push({ t: 'abc', c, q, o, a, e, code });
+const tf = (c, q, a, e, code) => QS.push({ t: 'tf', c, q, a, e, code });
+const wr = (c, q, a, e, code) => QS.push({ t: 'wr', c, q, a: [].concat(a), e, code });
+const bug = (c, q, lines, a, e) => QS.push({ t: 'bug', c, q, lines, a, e });
+const ord = (c, q, items, e) => QS.push({ t: 'ord', c, q, items, e });
+const mat = (c, q, pairs, e) => QS.push({ t: 'mat', c, q, pairs, e });
+const gen = (c, f) => QS.push({ t: 'gen', c, f });
+
+// ---------- Algoritmizace ----------
+abc('alg', 'Která vlastnost algoritmu znamená, že musí po konečném počtu kroků skončit?', ['hromadnost', 'konečnost', 'determinovanost', 'rezultativnost'], 1, 'Konečnost – algoritmus nesmí běžet donekonečna.');
+abc('alg', 'Vlastnost „algoritmus řeší celou třídu úloh, ne jen jeden příklad“ se jmenuje…', ['hromadnost', 'správnost', 'konečnost', 'determinovanost'], 0, 'Hromadnost – stejný postup funguje pro různá vstupní data.');
+abc('alg', 'Determinovanost znamená, že…', ['algoritmus vždy skončí', 'každý krok je jednoznačně určený', 'algoritmus je rychlý', 'výsledek je vždy číslo'], 1, 'V každém kroku je jasné, co se má udělat a jaký krok následuje.');
+mat('alg', 'Spoj symbol vývojového diagramu s jeho významem.', [['Ovál', 'Start / Konec'], ['Obdélník', 'Operace (výpočet, přiřazení)'], ['Kosodélník', 'Vstup / výstup'], ['Kosočtverec', 'Podmínka (Ano / Ne)']], 'Symboly podle normy ISO 5807, jak je používá učebnice.');
+tf('alg', 'Ve vývojovém diagramu poznáš cyklus podle šipky, která se vrací zpět k dřívějšímu symbolu.', true, 'Šipka zpět k podmínce je hlavní znak cyklu.');
+tf('alg', 'Podmínka ve vývojovém diagramu má jen jeden výstup.', false, 'Podmínka (kosočtverec) má dva výstupy – Ano a Ne – a oba musí někam vést.');
+ord('alg', 'Seřaď kroky algoritmu „je číslo sudé?“.', ['Načti číslo n', 'Vypočítej zbytek = n mod 2', 'Pokud zbytek = 0, vypiš „sudé“', 'Jinak vypiš „liché“', 'Konec'], 'Nejdřív vstup, pak výpočet, pak rozhodnutí a výstup.');
+abc('alg', 'Co je dekompozice problému?', ['rozdělení velkého problému na menší části', 'smazání nepotřebného kódu', 'převod kódu do strojového jazyka', 'hledání chyb v programu'], 0, 'Velký problém rozložíš na menší podproblémy, které vyřešíš zvlášť.');
+abc('alg', 'Který zápis NENÍ algoritmus?', ['„Vyjdi z domu a nějak se dostaň do školy.“', '„1. Načti a, b. 2. c = a + b. 3. Vypiš c.“', 'vývojový diagram výpočtu průměru', 'pseudokód řazení'], 0, 'Krok „nějak se dostaň“ není jednoznačný – chybí determinovanost.');
+wr('alg', 'Jak se jmenuje vlastnost algoritmu, podle které vždy dojde k výsledku (nebo oznámí, že výsledek neexistuje)?', ['rezultativnost'], 'Rezultativnost = algoritmus vždy vede k výsledku.');
+
+// ---------- Proměnné a datové typy ----------
+abc('promenne', 'Který datový typ použiješ pro celé číslo, třeba počet žáků?', ['double', 'int', 'string', 'bool'], 1, 'int je 32bitové celé číslo.');
+abc('promenne', 'Kolik bajtů zabírá typ int?', ['1', '2', '4', '8'], 2, 'int má 32 bitů = 4 bajty, rozsah zhruba ±2,1 miliardy.');
+abc('promenne', 'Jaké hodnoty může mít proměnná typu bool?', ['0 a 1', 'true a false', 'ano a ne', 'libovolné číslo'], 1, 'bool má jen dvě hodnoty: true a false.');
+abc('promenne', 'Který zápis znaku je správně?', ['char c = "A";', "char c = 'A';", 'char c = A;', 'char c = `A`;'], 1, 'Znak (char) se píše do jednoduchých uvozovek, řetězec do dvojitých.');
+tf('promenne', 'Proměnná typu double může uložit desetinné číslo.', true, 'double je číslo s plovoucí řádovou čárkou (64 bitů).');
+tf('promenne', 'Název proměnné smí začínat číslicí, např. 2pocet.', false, 'Identifikátor musí začínat písmenem nebo podtržítkem.');
+tf('promenne', 'C# rozlišuje velká a malá písmena, takže pocet a Pocet jsou dvě různé proměnné.', true, 'C# je case-sensitive.');
+wr('promenne', 'Jakým klíčovým slovem deklaruješ hodnotu, která se nesmí měnit (konstantu)?', ['const'], 'Například const double Pi = 3.14;');
+abc('promenne', 'Co se stane s hodnotou 9.7 při přetypování (int)9.7?', ['zaokrouhlí se na 10', 'useknou se desetinná místa → 9', 'vznikne chyba', 'vznikne 9.7'], 1, 'Explicitní přetypování double → int desetinnou část zahodí.');
+abc('promenne', 'Který převod je implicitní (proběhne sám, bez přetypování)?', ['double → int', 'int → double', 'string → int', 'double → char'], 1, 'Z menšího typu do většího se převádí automaticky, nic se neztratí.');
+bug('promenne', 'Na kterém řádku je chyba při překladu?', ['int age = 17;', 'double height = 1.82;', 'int rounded = height;', 'Console.WriteLine(rounded);'], 2, 'double nejde implicitně převést na int – je potřeba (int)height.');
+mat('promenne', 'Spoj typ s hodnotou, která do něj patří.', [['int', '42'], ['double', '3.14'], ['char', "'x'"], ['string', '"ahoj"'], ['bool', 'true']], 'Každý typ má svůj zápis literálu.');
+abc('promenne', 'Co udělá klíčové slovo var?', ['vytvoří proměnnou libovolného typu, který se může měnit', 'nechá překladač odvodit typ podle přiřazené hodnoty', 'vytvoří konstantu', 'vytvoří globální proměnnou'], 1, 'var x = 5; → x je int. Typ se už pak nemění.');
+gen('promenne', r => { const v = r.pick([[255, 'byte'], [32767, 'short'], [2147483647, 'int']]); return { t: 'abc', q: `Jaká je největší hodnota typu ${v[1]}?`, o: r.shuffle(['255', '32767', '2147483647', '65535']), a: null, ans: String(v[0]), e: `${v[1]}.MaxValue = ${v[0]}.` }; });
+
+// ---------- Operátory ----------
+gen('operatory', r => { const a = r.int(7, 29), b = r.int(2, 6); return { t: 'wr', q: 'Co vypíše program?', code: `int a = ${a}, b = ${b};\nConsole.WriteLine(a / b);`, a: [String(Math.floor(a / b))], e: `Dělení dvou celých čísel je celočíselné: ${a} / ${b} = ${Math.floor(a / b)}.` }; });
+gen('operatory', r => { const a = r.int(10, 50), b = r.int(3, 9); return { t: 'wr', q: 'Co vypíše program?', code: `Console.WriteLine(${a} % ${b});`, a: [String(a % b)], e: `% je zbytek po dělení: ${a} = ${Math.floor(a / b)} · ${b} + ${a % b}.` }; });
+gen('operatory', r => { const x = r.int(2, 9); return { t: 'abc', q: 'Co vypíše program?', code: `int x = ${x};\nint y = x++ + 10;\nConsole.WriteLine($"{x} {y}");`, o: r.shuffle([`${x + 1} ${x + 10}`, `${x + 1} ${x + 11}`, `${x} ${x + 10}`, `${x} ${x + 11}`]), ans: `${x + 1} ${x + 10}`, e: `x++ nejdřív vrátí starou hodnotu (${x}), pak x zvýší. y = ${x} + 10, x = ${x + 1}.` }; });
+gen('operatory', r => { const a = r.int(2, 6), b = r.int(2, 6), c = r.int(2, 6); return { t: 'wr', q: 'Jaká je hodnota výrazu?', code: `${a} + ${b} * ${c}`, a: [String(a + b * c)], e: `Násobení má přednost před sčítáním: ${a} + ${b * c} = ${a + b * c}.` }; });
+abc('operatory', 'Jaký je výsledek 7.0 / 2?', ['3', '3.5', '4', 'chyba'], 1, 'Stačí, aby jeden operand byl desetinný, a dělení je desetinné.');
+abc('operatory', 'Co znamená zápis x += 5;?', ['x = 5', 'x = x + 5', 'x == x + 5', 'x = 5 + 5'], 1, 'Složené přiřazení: x += 5 je zkratka za x = x + 5.');
+abc('operatory', 'Který operátor znamená „a zároveň“ (logický součin)?', ['||', '&&', '!', '^'], 1, '&& je AND, || je OR, ! je negace.');
+tf('operatory', 'Operátor == porovnává hodnoty, operátor = přiřazuje.', true, 'Častá chyba je napsat if (x = 5) místo if (x == 5).');
+tf('operatory', 'Ve výrazu false && Metoda() se Metoda() vůbec nezavolá.', true, 'Zkrácené vyhodnocení: když je levá strana && false, výsledek je jasný a pravá strana se nevyhodnotí.');
+abc('operatory', 'Jaký je výsledek výrazu !(5 > 3)?', ['true', 'false', '5', 'chyba'], 1, '5 > 3 je true, negace dá false.');
+mat('operatory', 'Spoj operátor s jeho významem.', [['%', 'zbytek po dělení'], ['!=', 'není rovno'], ['||', 'nebo'], ['++', 'zvýšení o 1'], ['?:', 'ternární operátor']], 'Základní operátory jazyka C#.');
+gen('operatory', r => { const a = r.int(1, 20), b = r.int(1, 20); return { t: 'abc', q: 'Co vypíše program?', code: `int a = ${a}, b = ${b};\nConsole.WriteLine(a > b ? "A" : "B");`, o: ['A', 'B', 'true', 'false'], ans: a > b ? 'A' : 'B', e: `Ternární operátor: podmínka ${a} > ${b} je ${a > b ? 'true → "A"' : 'false → "B"'}.` }; });
+
+// ---------- Vstup a výstup ----------
+abc('vstup', 'Jaký typ vrací Console.ReadLine()?', ['int', 'string', 'char', 'object'], 1, 'Vždy vrací text, číslo z něj musíš převést.');
+abc('vstup', 'Jaký je rozdíl mezi Console.Write a Console.WriteLine?', ['žádný', 'WriteLine na konci odřádkuje', 'Write odřádkuje', 'WriteLine vypisuje jen čísla'], 1, 'WriteLine přidá na konec nový řádek.');
+abc('vstup', 'Co udělá int.TryParse("abc", out int n)?', ['vyhodí výjimku', 'vrátí false a n bude 0', 'vrátí true', 'n bude -1'], 1, 'TryParse nepadá – vrátí false a do n dá 0.');
+abc('vstup', 'Co se stane při Convert.ToInt32("abc")?', ['vrátí 0', 'vyhodí FormatException', 'vrátí -1', 'vrátí null'], 1, 'Text, který není číslo, vyvolá FormatException.');
+wr('vstup', 'Doplň znak, kterým začíná interpolovaný řetězec: ___"Ahoj {jmeno}"', ['$'], 'Interpolace: $"…{proměnná}…".');
+abc('vstup', 'Co vypíše Console.WriteLine($"{3.14159:F2}");?', ['3.14159', '3,14', '3', '3,1'], 1, 'F2 = dvě desetinná místa. V české kultuře je desetinná čárka.');
+tf('vstup', 'Console.ReadLine() načte celý řádek až po stisknutí Enter.', true, 'Čte znaky, dokud uživatel nezmáčkne Enter.');
+bug('vstup', 'Který řádek nepůjde přeložit?', ['Console.Write("Zadej věk: ");', 'int age = Console.ReadLine();', 'Console.WriteLine($"Je ti {age}.");'], 1, 'ReadLine vrací string – je potřeba int.Parse nebo Convert.ToInt32.');
+
+// ---------- Podmínky ----------
+gen('podminky', r => { const x = r.int(-5, 15); const out = x > 10 ? 'velké' : x > 0 ? 'malé' : 'nekladné'; return { t: 'abc', q: 'Co vypíše program?', code: `int x = ${x};\nif (x > 10)\n    Console.WriteLine("velké");\nelse if (x > 0)\n    Console.WriteLine("malé");\nelse\n    Console.WriteLine("nekladné");`, o: ['velké', 'malé', 'nekladné', 'nic'], ans: out, e: `x = ${x}: první platná podmínka určí výstup „${out}“.` }; });
+abc('podminky', 'Kolik větví if – else if – else se může najednou provést?', ['všechny, které platí', 'nejvýš jedna', 'vždy dvě', 'žádná'], 1, 'Provede se první větev, jejíž podmínka platí; ostatní se přeskočí.');
+abc('podminky', 'K čemu slouží default ve switch?', ['spustí se vždy', 'spustí se, když neodpovídá žádný case', 'ukončí program', 'nastaví výchozí hodnotu proměnné'], 1, 'default je „jinak“ pro switch.');
+tf('podminky', 'Ve switch v C# musí každý neprázdný case končit break (nebo return, throw…).', true, 'C# nedovolí „propadnout“ z jednoho neprázdného case do dalšího.');
+tf('podminky', 'Podmínka v if musí mít typ bool.', true, 'if (x) s int x v C# nejde – musí být if (x != 0).');
+bug('podminky', 'Kde je chyba?', ['int x = 5;', 'if (x = 5)', '{', '    Console.WriteLine("pět");', '}'], 1, 'Jedno = je přiřazení. Pro porovnání patří ==.');
+wr('podminky', 'Kterým klíčovým slovem začíná větev, která se provede, když podmínka v if neplatí?', ['else'], 'if (…) { … } else { … }');
+abc('podminky', 'Jak zapíšeš „x je mezi 1 a 10 včetně“?', ['1 <= x <= 10', 'x >= 1 && x <= 10', 'x >= 1 || x <= 10', 'x in 1..10'], 1, 'C# nepodporuje zápis 1 <= x <= 10, musíš spojit dvě podmínky přes &&.');
+gen('podminky', r => { const v = r.int(1, 4); const names = ['', 'jaro', 'léto', 'podzim', 'zima']; return { t: 'wr', q: 'Co vypíše program?', code: `int s = ${v};\nswitch (s)\n{\n    case 1: Console.WriteLine("jaro"); break;\n    case 2: Console.WriteLine("léto"); break;\n    case 3: Console.WriteLine("podzim"); break;\n    default: Console.WriteLine("zima"); break;\n}`, a: [names[v]], e: `s = ${v} → ${v < 4 ? 'case ' + v : 'default'}.` }; });
+abc('podminky', 'Jaký je výsledek výrazu (x > 0) ? "kladné" : "jiné" pro x = 0?', ['"kladné"', '"jiné"', 'chyba', 'null'], 1, '0 > 0 je false, vrací se druhá hodnota.');
+
+// ---------- Cykly ----------
+gen('cykly', r => { const a = r.int(0, 3), b = r.int(5, 9), s = r.int(1, 3); const out = []; for (let i = a; i < b; i += s) out.push(i); return { t: 'wr', q: 'Co vypíše program? (čísla odděl mezerou)', code: `for (int i = ${a}; i < ${b}; i += ${s})\n    Console.Write(i + " ");`, a: [out.join(' ')], e: `i začíná na ${a}, roste o ${s} a cyklus běží, dokud i < ${b}.` }; });
+gen('cykly', r => { const n = r.int(3, 8); return { t: 'wr', q: 'Kolikrát se vypíše „Ahoj“?', code: `int i = 0;\nwhile (i < ${n})\n{\n    Console.WriteLine("Ahoj");\n    i += 2;\n}`, a: [String(Math.ceil(n / 2))], e: `i nabývá hodnot 0, 2, 4…, dokud je menší než ${n} → ${Math.ceil(n / 2)}×.` }; });
+gen('cykly', r => { const n = r.int(2, 6); return { t: 'wr', q: 'Jakou hodnotu má s po skončení cyklu?', code: `int s = 0;\nfor (int i = 1; i <= ${n}; i++)\n    s += i;`, a: [String(n * (n + 1) / 2)], e: `s = 1 + 2 + … + ${n} = ${n * (n + 1) / 2}.` }; });
+abc('cykly', 'Který cyklus proběhne vždy aspoň jednou?', ['for', 'while', 'do-while', 'foreach'], 2, 'do-while kontroluje podmínku až na konci.');
+abc('cykly', 'Co udělá příkaz continue?', ['ukončí cyklus', 'přeskočí zbytek aktuálního průchodu a pokračuje dalším', 'ukončí program', 'zopakuje stejný průchod'], 1, 'continue jde rovnou na další iteraci, break ukončí celý cyklus.');
+abc('cykly', 'Který cyklus je nejvhodnější, když předem znáš počet opakování?', ['for', 'while', 'do-while', 'žádný'], 0, 'for má inicializaci, podmínku i krok na jednom místě.');
+tf('cykly', 'break ve vnořeném cyklu ukončí oba cykly najednou.', false, 'break ukončí jen nejvnitřnější cyklus. Na oba je potřeba příznak nebo metoda s return.');
+tf('cykly', 'Cyklem foreach můžeš měnit prvky pole přiřazením do proměnné cyklu.', false, 'Proměnná ve foreach je jen pro čtení; ke změně prvků použij for s indexem.');
+bug('cykly', 'Proč tento cyklus nikdy neskončí?', ['int i = 0;', 'while (i < 10)', '{', '    Console.WriteLine(i);', '}'], 3, 'V těle chybí i++ – podmínka i < 10 platí pořád (nekonečný cyklus).');
+ord('cykly', 'Seřaď části cyklu for tak, jak se provádějí.', ['inicializace (int i = 0)', 'kontrola podmínky (i < n)', 'tělo cyklu', 'krok (i++)', 'znovu kontrola podmínky'], 'Inicializace proběhne jednou, pak se opakuje podmínka → tělo → krok.');
+mat('cykly', 'Spoj situaci s nejvhodnějším cyklem.', [['vypiš čísla 1 až 100', 'for'], ['menu, které se ukáže aspoň jednou', 'do-while'], ['projdi všechny prvky seznamu', 'foreach'], ['čti čísla, dokud uživatel nezadá 0', 'while']], 'Volba cyklu podle situace – jako rozhodovací tabulka v učebnici.');
+gen('cykly', r => { const n = r.int(2, 4), m = r.int(2, 4); return { t: 'wr', q: 'Kolik hvězdiček program vypíše?', code: `for (int r = 0; r < ${n}; r++)\n    for (int s = 0; s < ${m}; s++)\n        Console.Write("*");`, a: [String(n * m)], e: `Vnitřní cyklus proběhne ${m}× pro každý z ${n} průchodů vnějšího: ${n} · ${m} = ${n * m}.` }; });
+
+// ---------- Pole ----------
+gen('pole', r => { const a = r.arr(5, 1, 20); const i = r.int(0, 4); return { t: 'wr', q: 'Co vypíše program?', code: `int[] a = { ${a.join(', ')} };\nConsole.WriteLine(a[${i}]);`, a: [String(a[i])], e: `Indexuje se od 0, takže a[${i}] je ${i + 1}. prvek = ${a[i]}.` }; });
+abc('pole', 'Jaký index má poslední prvek pole a?', ['a.Length', 'a.Length - 1', 'a.Length + 1', '-1'], 1, 'Indexy jdou od 0 do Length − 1.');
+abc('pole', 'Co se stane při přístupu k a[a.Length]?', ['vrátí se 0', 'vyhodí se IndexOutOfRangeException', 'vrátí se poslední prvek', 'pole se zvětší'], 1, 'Index mimo rozsah vyvolá výjimku IndexOutOfRangeException.');
+abc('pole', 'Jakou hodnotu mají prvky po new int[5]?', ['náhodné', '0', 'null', '-1'], 1, 'Číselná pole se vyplní nulami, bool false, string null.');
+tf('pole', 'Velikost pole jde po vytvoření změnit metodou Add.', false, 'Pole má pevnou délku. Proměnnou délku má List<T>.');
+tf('pole', 'Pole je referenční typ – po int[] b = a; ukazují a i b na stejná data.', true, 'Změna b[0] se projeví i v a[0].');
+wr('pole', 'Jak se jmenuje vlastnost pole, která vrací počet prvků?', ['Length'], 'a.Length');
+abc('pole', 'Jak vytvoříš dvourozměrné pole 3×4?', ['int[3][4]', 'new int[3, 4]', 'new int[3][4]', 'int[3, 4]()'], 1, 'Obdélníkové pole: int[,] m = new int[3, 4];');
+bug('pole', 'Který řádek způsobí chybu za běhu?', ['int[] a = new int[3];', 'a[0] = 5;', 'a[3] = 7;', 'Console.WriteLine(a[0]);'], 2, 'Pole má 3 prvky s indexy 0–2, index 3 neexistuje.');
+abc('pole', 'Co udělá Array.Sort(a)?', ['vrátí nové seřazené pole', 'seřadí pole a vzestupně přímo na místě', 'seřadí sestupně', 'zamíchá pole'], 1, 'Array.Sort mění původní pole.');
+gen('pole', r => { const a = r.arr(5, 1, 9); return { t: 'wr', q: 'Co vypíše program?', code: `int[] a = { ${a.join(', ')} };\nint s = 0;\nfor (int i = 0; i < a.Length; i += 2)\n    s += a[i];\nConsole.WriteLine(s);`, a: [String(a[0] + a[2] + a[4])], e: `Sčítají se prvky na indexech 0, 2 a 4: ${a[0]} + ${a[2]} + ${a[4]}.` }; });
+
+// ---------- List a Dictionary ----------
+abc('kolekce', 'Čím se List<T> liší od pole?', ['List umí měnit velikost', 'List nemá indexy', 'List je rychlejší vždy', 'List umí jen čísla'], 0, 'List roste a zmenšuje se – Add, Remove, Insert.');
+abc('kolekce', 'Kterou vlastností zjistíš počet prvků v Listu?', ['Length', 'Count', 'Size', 'Count()'], 1, 'List má Count, pole Length.');
+abc('kolekce', 'Co ukládá Dictionary<string, int>?', ['seznam textů', 'dvojice klíč → hodnota', 'dvě pole', 'jen unikátní čísla'], 1, 'Ke každému klíči (string) patří hodnota (int).');
+tf('kolekce', 'V Dictionary mohou být dva stejné klíče.', false, 'Klíč musí být jedinečný, Add se stejným klíčem vyhodí výjimku.');
+wr('kolekce', 'Kterou metodou zjistíš, jestli Dictionary obsahuje klíč?', ['ContainsKey'], 'dict.ContainsKey("klíč")');
+abc('kolekce', 'Proč se při mazání prvků z Listu v cyklu prochází od konce?', ['je to rychlejší', 'aby mazání neposunulo indexy prvků, které ještě projdeš', 'od začátku to nejde', 'kvůli Count'], 1, 'Po RemoveAt(i) se zbylé prvky posunou doleva a jeden bys přeskočil.');
+mat('kolekce', 'Spoj metodu Listu s tím, co dělá.', [['Add', 'přidá na konec'], ['Insert', 'vloží na pozici'], ['Remove', 'odebere podle hodnoty'], ['RemoveAt', 'odebere podle indexu'], ['Contains', 'zjistí, zda tam prvek je']], 'Základní operace s List<T>.');
+gen('kolekce', r => { const a = r.arr(4, 1, 9); return { t: 'wr', q: 'Co vypíše program?', code: `List<int> l = new List<int> { ${a.join(', ')} };\nl.Add(10);\nl.RemoveAt(0);\nConsole.WriteLine(l.Count + " " + l[0]);`, a: [`4 ${a[1]}`], e: `Po Add je 5 prvků, po RemoveAt(0) 4 a první je původní druhý prvek ${a[1]}.` }; });
+
+// ---------- Řetězce ----------
+gen('retezce', r => { const w = r.pick(['programovani', 'pardubice', 'hokejka', 'klavesnice', 'promenna']); const i = r.int(1, 3), n = r.int(2, 4); return { t: 'wr', q: 'Co vypíše program?', code: `string s = "${w}";\nConsole.WriteLine(s.Substring(${i}, ${n}));`, a: [w.substr(i, n)], e: `Substring(${i}, ${n}) vezme ${n} znaky od indexu ${i}.` }; });
+gen('retezce', r => { const w = r.pick(['ahoj světe', 'C# je fajn', 'Dynamo Pardubice', 'cyklus while']); return { t: 'wr', q: 'Co vypíše program?', code: `string s = "${w}";\nConsole.WriteLine(s.Length);`, a: [String([...w].length)], e: 'Length počítá všechny znaky včetně mezer.' }; });
+abc('retezce', 'Co vrátí "Ahoj".IndexOf(\'x\')?', ['0', '-1', 'null', 'výjimku'], 1, 'Když znak nenajde, IndexOf vrátí −1.');
+tf('retezce', 'Metoda ToUpper() změní původní řetězec.', false, 'Řetězce jsou neměnné (immutable). ToUpper vrací nový řetězec, musíš si ho uložit.');
+abc('retezce', 'Co vrátí "a,b,,c".Split(\',\').Length?', ['3', '4', '5', '2'], 1, 'Mezi dvěma čárkami vznikne prázdný řetězec: "a", "b", "", "c".');
+wr('retezce', 'Kterou metodou odstraníš mezery na začátku a konci řetězce?', ['Trim', 'Trim()'], '"  ahoj ".Trim() → "ahoj"');
+mat('retezce', 'Spoj metodu s výsledkem pro s = "Pes".', [['s.ToLower()', '"pes"'], ['s.Length', '3'], ['s[0]', "'P'"], ['s.Contains("e")', 'true'], ['s.Replace("P", "L")', '"Les"']], 'Běžné metody pro práci s řetězci.');
+abc('retezce', 'Jak zapíšeš do řetězce uvozovky?', ['"Řekl "ahoj""', '"Řekl \\"ahoj\\""', "'Řekl \"ahoj\"'", 'nejde to'], 1, 'Escape sekvence \\" vloží uvozovky. Podobně \\n je nový řádek.');
+bug('retezce', 'Který řádek nepůjde přeložit?', ['string s = "ahoj";', "char c = s[0];", "s[0] = 'A';", 'Console.WriteLine(s);'], 2, 'Řetězec je neměnný – jednotlivé znaky nejdou přepsat.');
+
+// ---------- Struktura a enum ----------
+abc('struct', 'Jaký je hlavní rozdíl mezi struct a class?', ['struct je hodnotový typ, class referenční', 'struct nemůže mít metody', 'class nemůže mít konstruktor', 'žádný'], 0, 'Při přiřazení struktury se kopírují data, u třídy jen odkaz.');
+abc('struct', 'Co vypíše Console.WriteLine((int)Day.Wednesday); pro enum Day { Monday, Tuesday, Wednesday }?', ['1', '2', '3', 'Wednesday'], 1, 'Hodnoty enumu se číslují od 0.');
+tf('struct', 'Enum je vhodný pro pevnou sadu pojmenovaných hodnot, třeba dny v týdnu.', true, 'Kód je čitelnější než čísla 0–6.');
+gen('struct', r => { const a = r.int(1, 9), b = r.int(10, 19); return { t: 'wr', q: 'Co vypíše program?', code: `struct Bod { public int X; }\n\nBod a; a.X = ${a};\nBod b = a;\nb.X = ${b};\nConsole.WriteLine(a.X);`, a: [String(a)], e: 'Struktura se při přiřazení zkopíruje, změna b neovlivní a.' }; });
+
+// ---------- Metody ----------
+abc('metody', 'Co znamená návratový typ void?', ['metoda vrací 0', 'metoda nic nevrací', 'metoda vrací cokoliv', 'metoda je prázdná'], 1, 'void = metoda nevrací žádnou hodnotu.');
+abc('metody', 'Jaký je rozdíl mezi parametrem a argumentem?', ['žádný', 'parametr je v definici metody, argument je hodnota při volání', 'argument je v definici, parametr při volání', 'parametr je vždy číslo'], 1, 'static int Dvakrat(int x) → x je parametr; Dvakrat(5) → 5 je argument.');
+wr('metody', 'Kterým klíčovým slovem metoda vrací hodnotu?', ['return'], 'return výsledek;');
+tf('metody', 'Dvě metody se mohou jmenovat stejně, když mají různé parametry (přetěžování).', true, 'Např. Secti(int, int) a Secti(double, double).');
+abc('metody', 'K čemu slouží parametr s ref?', ['metoda dostane kopii', 'metoda může změnit původní proměnnou volajícího', 'parametr je nepovinný', 'parametr je jen pro čtení'], 1, 'S ref se předává odkaz na proměnnou.');
+abc('metody', 'Čím se liší out od ref?', ['out proměnná nemusí být před voláním nastavená, ale metoda ji nastavit musí', 'nijak', 'out je jen pro čísla', 'out nejde použít v metodě'], 0, 'Typicky int.TryParse(text, out int n).');
+gen('metody', r => { const x = r.int(2, 9); return { t: 'wr', q: 'Co vypíše program?', code: `static int F(int a)\n{\n    a = a * 2;\n    return a + 1;\n}\n\nint x = ${x};\nint y = F(x);\nConsole.WriteLine($"{x} {y}");`, a: [`${x} ${2 * x + 1}`], e: 'Bez ref dostane metoda kopii – x zůstane stejné.' }; });
+bug('metody', 'Kde je chyba?', ['static int Max(int a, int b)', '{', '    if (a > b)', '        return a;', '}'], 4, 'Když a ≤ b, metoda nic nevrátí – chybí return b; (překladač ohlásí, že ne všechny cesty vrací hodnotu).');
+abc('metody', 'Co je výchozí hodnota parametru v metodě static void Pozdrav(string jmeno = "kamaráde")?', ['povinný argument', 'hodnota použitá, když argument nezadáš', 'konstanta', 'chyba'], 1, 'Pozdrav() použije "kamaráde".');
+
+// ---------- Předdefinované metody ----------
+abc('preddef', 'Co vrátí Math.Round(2.5)?', ['2', '3', '2.5', 'chyba'], 0, 'Výchozí zaokrouhlení je „bankéřské“ – k nejbližšímu sudému číslu. Math.Round(3.5) dá 4.');
+abc('preddef', 'Jaký rozsah čísel vrací rnd.Next(1, 7)?', ['1–7', '1–6', '0–6', '0–7'], 1, 'Horní mez se nezahrnuje.');
+mat('preddef', 'Spoj metodu Math s výsledkem.', [['Math.Sqrt(16)', '4'], ['Math.Pow(2, 3)', '8'], ['Math.Abs(-5)', '5'], ['Math.Max(3, 9)', '9'], ['Math.Ceiling(2.1)', '3']], 'Základní matematické metody.');
+tf('preddef', 'Math.Floor(-2.5) vrátí -2.', false, 'Floor zaokrouhluje dolů, tedy na −3.');
+wr('preddef', 'Jak se jmenuje třída pro náhodná čísla?', ['Random'], 'Random rnd = new Random();');
+
+// ---------- Rekurze ----------
+abc('rekurze', 'Co musí mít každá rekurzivní metoda?', ['cyklus', 'ukončovací (základní) podmínku', 'parametr typu string', 'návratový typ void'], 1, 'Bez ukončovací podmínky se metoda volá donekonečna → StackOverflowException.');
+gen('rekurze', r => { const n = r.int(3, 6); let f = 1; for (let i = 2; i <= n; i++) f *= i; return { t: 'wr', q: 'Co vrátí F(' + n + ')?', code: 'static int F(int n)\n{\n    if (n <= 1)\n        return 1;\n    return n * F(n - 1);\n}', a: [String(f)], e: `Je to faktoriál: ${n}! = ${f}.` }; });
+tf('rekurze', 'Každá rekurze se dá přepsat na cyklus.', true, 'Platí obecně; někdy je ale rekurzivní zápis mnohem čitelnější (stromy, Hanojské věže).');
+abc('rekurze', 'Která výjimka nastane při nekonečné rekurzi?', ['StackOverflowException', 'NullReferenceException', 'IndexOutOfRangeException', 'žádná'], 0, 'Každé volání zabere místo na zásobníku, až dojde.');
+
+// ---------- Výjimky ----------
+abc('vyjimky', 'Který blok se provede vždy, ať výjimka nastane, nebo ne?', ['try', 'catch', 'finally', 'throw'], 2, 'finally se spustí vždy – třeba pro uzavření souboru.');
+mat('vyjimky', 'Spoj výjimku s příčinou.', [['FormatException', 'text nejde převést na číslo'], ['DivideByZeroException', 'celočíselné dělení nulou'], ['IndexOutOfRangeException', 'index mimo pole'], ['NullReferenceException', 'práce s proměnnou, která je null'], ['FileNotFoundException', 'soubor neexistuje']], 'Nejčastější výjimky.');
+wr('vyjimky', 'Kterým klíčovým slovem vyvoláš výjimku sám?', ['throw'], 'throw new ArgumentException("…");');
+tf('vyjimky', 'Dělení 5.0 / 0 vyhodí DivideByZeroException.', false, 'U double vyjde nekonečno (∞). Výjimku vyhodí jen celočíselné dělení nulou.');
+abc('vyjimky', 'Proč se catch (Exception) píše až jako poslední?', ['je to pravidlo stylu', 'zachytí všechny výjimky, takže by konkrétnější catch pod ním nikdy neproběhly', 'jinak program spadne', 'je nejrychlejší'], 1, 'Pořadí catch bloků je od nejkonkrétnějších po nejobecnější.');
+
+// ---------- Soubory ----------
+abc('soubory', 'Co udělá File.WriteAllText("a.txt", text), když soubor už existuje?', ['přidá text na konec', 'přepíše obsah', 'vyhodí výjimku', 'nic'], 1, 'Na přidání na konec je File.AppendAllText.');
+abc('soubory', 'Proč se StreamWriter píše do bloku using?', ['je to rychlejší', 'automaticky soubor zavře a uloží i při chybě', 'jinak nejde psát', 'kvůli kódování'], 1, 'using zavolá Dispose → soubor se zavře.');
+wr('soubory', 'Kterou metodou třídy File zjistíš, jestli soubor existuje?', ['Exists', 'File.Exists'], 'if (File.Exists(cesta)) …');
+tf('soubory', 'reader.ReadLine() vrátí null, když už v souboru nejsou další řádky.', true, 'Proto se čte while ((line = reader.ReadLine()) != null).');
+
+// ---------- Třídy a objekty ----------
+abc('tridy', 'Jaký je vztah třídy a objektu?', ['jsou to synonyma', 'třída je šablona, objekt je konkrétní instance', 'objekt je šablona třídy', 'třída je proměnná'], 1, 'Třída Auto, objekt mojeAuto = new Auto().');
+abc('tridy', 'Co je konstruktor?', ['metoda, která objekt smaže', 'speciální metoda volaná při vytvoření objektu', 'statická proměnná', 'typ výjimky'], 1, 'Jmenuje se stejně jako třída a nemá návratový typ.');
+mat('tridy', 'Spoj modifikátor přístupu s tím, kdo k členu smí.', [['public', 'kdokoliv'], ['private', 'jen vlastní třída'], ['protected', 'třída a její potomci']], 'Zapouzdření – data skrýváme a zpřístupňujeme jen přes metody a vlastnosti.');
+tf('tridy', 'Statický člen třídy patří třídě, ne konkrétnímu objektu.', true, 'Např. počítadlo vytvořených objektů.');
+abc('tridy', 'Co je zapouzdření?', ['rozdělení kódu do souborů', 'skrytí vnitřních dat a přístup jen přes kontrolované rozhraní', 'dědění vlastností', 'komprese dat'], 1, 'private pole + public vlastnost s kontrolou v set.');
+wr('tridy', 'Kterým klíčovým slovem vytvoříš nový objekt?', ['new'], 'Hrac h = new Hrac();');
+bug('tridy', 'Který řádek nepůjde přeložit?', ['class Ucet', '{', '    private double zustatek;', '}', 'Ucet u = new Ucet();', 'u.zustatek = 1000;'], 5, 'zustatek je private – zvenku k němu nejde přistupovat.');
+abc('tridy', 'Na co ukazuje klíčové slovo this?', ['na třídu', 'na aktuální objekt', 'na předka', 'na hlavní program'], 1, 'this.jmeno = jmeno; odliší pole objektu od parametru.');
+
+// ---------- Dědičnost a polymorfismus ----------
+abc('dedicnost', 'Jak zapíšeš, že Pes dědí ze Zvire?', ['class Pes extends Zvire', 'class Pes : Zvire', 'class Pes inherits Zvire', 'class Zvire : Pes'], 1, 'V C# se dědičnost píše dvojtečkou.');
+abc('dedicnost', 'Která dvojice klíčových slov umožní potomkovi přepsat metodu?', ['virtual / override', 'static / new', 'public / private', 'abstract / sealed'], 0, 'Předek: virtual, potomek: override.');
+tf('dedicnost', 'Třída v C# může přímo dědit ze dvou tříd najednou.', false, 'C# povoluje jen jednoho předka; více rozhraní ale ano.');
+wr('dedicnost', 'Kterým klíčovým slovem zavoláš konstruktor nebo metodu předka?', ['base'], 'public Pes(string j) : base(j) { }');
+abc('dedicnost', 'Co je polymorfismus?', ['víc konstruktorů', 'stejné volání metody se chová podle skutečného typu objektu', 'kopírování objektů', 'dědění ze dvou tříd'], 1, 'Zvire z = new Pes(); z.Zvuk() → zavolá verzi Psa.');
+
+// ---------- Abstraktní třídy a rozhraní ----------
+abc('rozhrani', 'Jde vytvořit instanci abstraktní třídy přes new?', ['ano', 'ne', 'jen v konstruktoru', 'jen když nemá metody'], 1, 'Abstraktní třída slouží jen jako předek.');
+abc('rozhrani', 'Jak se podle konvence pojmenovávají rozhraní v C#?', ['končí na Interface', 'začínají písmenem I', 'začínají _', 'nijak'], 1, 'IComparable, IDisposable, ITvar…');
+tf('rozhrani', 'Třída může implementovat více rozhraní.', true, 'class A : IPrvni, IDruhe');
+mat('rozhrani', 'Spoj pojem s popisem.', [['abstract metoda', 'nemá tělo, potomek ji musí implementovat'], ['interface', 'smlouva – jen co musí třída umět'], ['virtual metoda', 'má tělo, potomek ji může přepsat']], 'Rozdíly mezi abstraktní třídou, rozhraním a virtuální metodou.');
+
+// ---------- Generika ----------
+abc('generika', 'Co znamená T v List<T>?', ['typ prvků, který dosadíš při použití', 'počet prvků', 'text', 'tabulku'], 0, 'List<int>, List<string> – stejný kód pro různé typy.');
+tf('generika', 'Do List<int> jde přidat string.', false, 'Generika hlídají typ už při překladu.');
+abc('generika', 'K čemu slouží where T : IComparable<T>?', ['omezí T jen na typy, které jdou porovnávat', 'zakáže typ T', 'udělá T statickým', 'nic'], 0, 'Omezení (constraint) generického typu.');
+
+// ---------- Řazení ----------
+mat('razeni', 'Spoj algoritmus s principem.', [['Bubble sort', 'prohazuje sousední prvky'], ['Selection sort', 'vybírá minimum ze zbytku'], ['Insertion sort', 'vkládá prvek do seřazené části'], ['Binární vyhledávání', 'půlí seřazený interval']], 'Základní algoritmy z kapitoly o řazení.');
+abc('razeni', 'Jaká je časová složitost bubble sortu v nejhorším případě?', ['O(n)', 'O(n log n)', 'O(n²)', 'O(1)'], 2, 'Dva vnořené cykly přes n prvků.');
+abc('razeni', 'Co musí platit, aby šlo použít binární vyhledávání?', ['pole musí být seřazené', 'pole musí mít sudou délku', 'prvky musí být kladné', 'nic'], 0, 'Půlení dává smysl jen v seřazeném poli.');
+gen('razeni', r => { const n = r.pick([16, 32, 64, 128, 1024]); return { t: 'wr', q: `Kolik porovnání nejvýš potřebuje binární vyhledávání v seřazeném poli o ${n} prvcích?`, a: [String(Math.log2(n) + 1)], e: `Interval se půlí: log₂(${n}) = ${Math.log2(n)} půlení + poslední porovnání = ${Math.log2(n) + 1}.` }; });
+ord('razeni', 'Seřaď stavy pole [5, 1, 4, 2] po jednotlivých průchodech bubble sortu.', ['5 1 4 2', '1 4 2 5', '1 2 4 5'], 'V každém průchodu „probublá“ největší prvek na konec.');
+
+// ---------- Delegáti a LINQ ----------
+abc('delegati', 'Co je delegát?', ['typ, který odkazuje na metodu', 'druh cyklu', 'abstraktní třída', 'typ výjimky'], 0, 'Do proměnné typu delegát jde uložit metodu a pak ji zavolat.');
+mat('delegati', 'Spoj vestavěný delegát s popisem.', [['Action<T>', 'přijme T, nic nevrací'], ['Func<T, TResult>', 'přijme T, vrátí TResult'], ['Predicate<T>', 'přijme T, vrátí bool']], 'Vestavěné generické delegáty.');
+tf('delegati', 'Na událost (event) se přihlašuje operátorem +=.', true, 'tlacitko.Click += Handler;');
+gen('linq', r => { const a = r.arr(6, 1, 12); if (!a.some(x => x % 2 === 0)) a[r.int(0, 5)] = 2 * r.int(1, 6); return { t: 'wr', q: 'Co vypíše program? (čísla odděl čárkou a mezerou)', code: `int[] a = { ${a.join(', ')} };\nConsole.WriteLine(string.Join(", ", a.Where(x => x % 2 == 0)));`, a: [a.filter(x => x % 2 === 0).join(', ')], e: 'Where nechá jen prvky, pro které lambda vrátí true – sudá čísla.' }; });
+gen('linq', r => { const a = r.arr(5, 1, 9); return { t: 'wr', q: 'Co vypíše program?', code: `int[] a = { ${a.join(', ')} };\nConsole.WriteLine(a.Select(x => x * 2).Sum());`, a: [String(sum(a) * 2)], e: `Select zdvojnásobí každý prvek, Sum je sečte: 2 · ${sum(a)}.` }; });
+mat('linq', 'Spoj metodu LINQ s tím, co dělá.', [['Where', 'filtruje'], ['Select', 'převádí každý prvek'], ['OrderBy', 'řadí'], ['Count', 'počítá'], ['First', 'vrátí první prvek']], 'Nejpoužívanější metody LINQ.');
+abc('linq', 'Co znamená x => x * x?', ['porovnání', 'lambda výraz: vezmi x, vrať x · x', 'přiřazení', 'ukazatel'], 1, 'Lambda je krátký zápis anonymní funkce.');
+
+// ---------- WinForms ----------
+abc('komponenty', 'Kterou vlastností přečteš text z TextBoxu?', ['Value', 'Text', 'Content', 'Caption'], 1, 'textBoxName.Text vrací string.');
+mat('komponenty', 'Spoj komponentu s použitím.', [['Label', 'zobrazení textu'], ['TextBox', 'zadání textu'], ['Button', 'tlačítko'], ['CheckBox', 'zaškrtnutí ano/ne'], ['ListBox', 'seznam položek']], 'Základní komponenty WinForms.');
+abc('komponenty', 'Jakou hodnotu vrací NumericUpDown.Value?', ['int', 'decimal', 'string', 'double'], 1, 'Value je decimal, proto se často přetypovává (int).');
+abc('udalosti', 'Jak vypadá hlavička handleru kliknutí na tlačítko?', ['void Click()', 'private void buttonOK_Click(object sender, EventArgs e)', 'public int Click(Button b)', 'static void OnClick()'], 1, 'Handler dostane odesílatele (sender) a data události (e).');
+tf('udalosti', 'V parametru sender je komponenta, která událost vyvolala.', true, '((Button)sender).Text – jeden handler pro víc tlačítek.');
+wr('udalosti', 'Jak se jmenuje událost TextBoxu, která nastane při každé změně textu?', ['TextChanged'], 'textBox_TextChanged');
+abc('dialogy', 'Co vrací MessageBox.Show s tlačítky YesNo?', ['bool', 'DialogResult', 'int', 'string'], 1, 'Porovnáš: if (vysledek == DialogResult.Yes)');
+abc('grafika', 'Ve které události se ve WinForms kreslí přes e.Graphics?', ['Load', 'Paint', 'Click', 'Resize'], 1, 'Paint se volá při každém překreslení. Překreslení vynutíš Invalidate().');
+abc('grafika', 'Kde je ve formuláři bod (0, 0)?', ['vlevo dole', 'uprostřed', 'vlevo nahoře', 'vpravo nahoře'], 2, 'Osa y roste směrem dolů.');
+abc('timer', 'Jakou jednotku má vlastnost Timer.Interval?', ['sekundy', 'milisekundy', 'minuty', 'snímky'], 1, 'Interval = 1000 → událost Tick každou sekundu.');
+wr('timer', 'Jak se jmenuje událost Timeru, která nastane po uplynutí intervalu?', ['Tick'], 'timer1_Tick');
+
 // ===== Vývojový diagram podle učebnice (ISO 5807): ovál, obdélník, kosodélník, kosočtverec, šipky =====
 // Cyklus = podmínka (kosočtverec) + šipka zpět. Podmínka má výstupy Ano / Ne.
 const FL = { gap: 24, lh: 15, cw: 6.7, pad: 12 };
@@ -3928,6 +4249,7 @@ function xpTotal() {
   let xp = 0;
   st.done.forEach(id => { const t = byId(id); if (t) xp += XP_TASK[t.d]; });
   PROJECTS.forEach(pr => { const n = projDone(pr); xp += n * XP_GOAL + (n === pr.goals.length ? XP_PROJECT : 0); });
+  xp += store.get('thxp', 0);
   return xp;
 }
 function levelOf(xp) {
@@ -3957,17 +4279,21 @@ function badges() {
     ['Stavitel', 'Dokonči první projekt', projDoneN >= 1],
     ['Architekt', 'Dokonči 5 projektů', projDoneN >= 5],
     ['Srdcař', 'Dokonči projekt Statistiky Dynama', dyn && projDone(dyn) === dyn.goals.length],
+    ['Teoretik', '100 správných odpovědí v teorii', (store.get('thstats', {}).correct || 0) >= 100],
+    ['Bez chyby', 'Kolo teorie 10/10', (store.get('thstats', {}).perfect || 0) >= 1],
+    ['Blesk', 'Rychlokolo s 20 správnými', (store.get('thstats', {}).bestRush || 0) >= 20],
   ];
 }
 function renderPlayer() {
   const xp = xpTotal(), L = levelOf(xp), s = streak(), today = st.days[dayKey()] || 0;
-  $('#player').innerHTML = `<button class="pl" id="plBtn" aria-label="Profil a odznaky">
+  const html = `<button class="pl plBtn" aria-label="Profil a odznaky">
     <span class="lvl">${L.n}</span>
     <span class="plmain"><b>${esc(L.name)}</b><span class="xpbar"><i style="width:${L.pct}%"></i></span><span class="xptxt">${xp} XP${L.next ? ` · další level za ${L.next - xp} XP` : ' · maximální level'}</span></span>
   </button>
   <div class="plrow"><span class="streak${today ? ' on' : ''}">${FLAME}<b>${s}</b> ${s === 1 ? 'den' : s >= 2 && s <= 4 ? 'dny' : 'dní'} v řadě</span>
   <span class="daily">Dnes ${Math.min(today, DAILY_GOAL)}/${DAILY_GOAL}<span class="dots">${Array.from({ length: DAILY_GOAL }, (_, i) => `<i class="${i < today ? 'f' : ''}"></i>`).join('')}</span></span></div>
   ${!today && s ? '<p class="hint warn-t">Dnes jsi ještě nic nevyřešil – udrž sérii!</p>' : ''}`;
+  document.querySelectorAll('.player-slot').forEach(el => el.innerHTML = html);
 }
 function toast(html, big) {
   const t = document.createElement('div'); t.className = 'toast' + (big ? ' big' : ''); t.innerHTML = html;
@@ -3990,7 +4316,7 @@ function openProfile() {
   d.querySelector('.dbody').innerHTML = `
     <div class="dhead"><div><h2>Level ${L.n}: ${esc(L.name)}</h2><p class="hint" style="margin-top:4px">${xp} XP · série ${streak()} · nejdelší série ${best} · vyřešeno ${st.done.size} úloh</p></div>
     <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
-    <p class="hint">Lehká úloha ${XP_TASK[1]} XP, střední ${XP_TASK[2]} XP, těžká ${XP_TASK[3]} XP, etapa projektu ${XP_GOAL} XP, dokončený projekt +${XP_PROJECT} XP. Sérii držíš, když každý den něco vyřešíš.</p>
+    <p class="hint">Lehká úloha ${XP_TASK[1]} XP, střední ${XP_TASK[2]} XP, těžká ${XP_TASK[3]} XP, etapa projektu ${XP_GOAL} XP, dokončený projekt +${XP_PROJECT} XP, správná odpověď v teorii 3 XP. Sérii držíš, když každý den něco vyřešíš.</p>
     <h3 class="dsec">Posledních 5 týdnů</h3><div class="cal">${cal.join('')}</div>
     <h3 class="dsec">Odznaky</h3>
     <div class="badges">${badges().map(([n, d2, ok]) => `<div class="bdg${ok ? ' ok' : ''}"><b>${esc(n)}</b><span>${esc(d2)}</span></div>`).join('')}</div>
@@ -3999,13 +4325,251 @@ function openProfile() {
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
 }
-$('#player').addEventListener('click', e => { if (e.target.closest('#plBtn')) openProfile(); });
+document.addEventListener('click', e => { if (e.target.closest('.plBtn')) openProfile(); });
+
+// ===================== TEORIE: UI (vkládá se do app.js) =====================
+const TH = {
+  sel: new Set(store.get('thsel', ['alg', 'promenne', 'operatory', 'vstup', 'podminky', 'cykly'])),
+  mode: store.get('thmode', 'round'),
+  wrong: new Set(store.get('thwrong', [])),
+  stats: store.get('thstats', { answered: 0, correct: 0, bestRound: 0, bestRush: 0, perfect: 0 }),
+  run: null,
+};
+QS.forEach((q, i) => q.key = 'q' + i);
+const TYPE_LABEL = { abc: 'Vyber správnou odpověď', tf: 'Pravda, nebo lež?', wr: 'Doplň odpověď', bug: 'Najdi řádek s chybou', ord: 'Seřaď ve správném pořadí', mat: 'Spoj dvojice' };
+const THMODES = { round: ['Kolo', '10 otázek'], rush: ['Rychlokolo', '60 sekund'], fix: ['Opravna', 'otázky, které jsi pokazil'] };
+const XP_Q = 3;
+const saveTh = () => { store.set('thsel', [...TH.sel]); store.set('thmode', TH.mode); store.set('thwrong', [...TH.wrong]); store.set('thstats', TH.stats); };
+const normAns = s => String(s).toLowerCase().trim().replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').replace(/;$/, '').replace(/\(\)$/, '');
+
+// vytvoří konkrétní otázku (u generovaných nová čísla, u ABC zamíchané možnosti)
+function instQ(src) {
+  const rnd = makeRng((Math.random() * 1e9) | 0);
+  let q = src.t === 'gen' ? Object.assign({}, src.f(rnd)) : Object.assign({}, src);
+  q.c = src.c; q.key = src.key;
+  if (q.t === 'abc') {
+    const correct = q.ans !== undefined ? q.ans : q.o[q.a];
+    const opts = rnd.shuffle(q.o);
+    q.o = opts; q.a = opts.indexOf(correct);
+  }
+  if (q.t === 'tf') q.o = ['Pravda', 'Lež'];
+  if (q.t === 'ord') { q.shuffled = rnd.shuffle(q.items.map((x, i) => i)); if (q.shuffled.every((v, i) => v === i)) q.shuffled.reverse(); }
+  if (q.t === 'mat') q.right = rnd.shuffle(q.pairs.map((_, i) => i));
+  return q;
+}
+function thPool() {
+  if (TH.mode === 'fix') return QS.filter(q => TH.wrong.has(q.key));
+  return QS.filter(q => TH.sel.has(q.c));
+}
+
+// ---------- kostičkovaný přechod ----------
+function pixelCanvas(from, to, w = 240, h = 48, cell = 6) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
+    const p = x / w + (Math.random() - 0.5) * 0.45;
+    g.fillStyle = p < 0.5 ? from : to; g.fillRect(x, y, cell, cell);
+  }
+  return c.toDataURL();
+}
+function pixelWipe(toTheory, done) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+  const size = 56, cols = Math.ceil(innerWidth / size), rows = Math.ceil(innerHeight / size);
+  const o = document.createElement('div'); o.className = 'pxwipe'; o.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+  const color = toTheory ? '#16a34a' : '#2563eb';
+  let max = 0, html = '';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const d = (c + r) * 0.018 + Math.random() * 0.18; max = Math.max(max, d);
+    html += `<i style="--d:${d.toFixed(3)}s;background:${Math.random() < 0.15 ? (toTheory ? '#22c55e' : '#3b82f6') : color}"></i>`;
+  }
+  o.innerHTML = html; document.body.appendChild(o);
+  requestAnimationFrame(() => o.classList.add('in'));
+  setTimeout(() => { done(); o.classList.add('out'); }, (max + 0.25) * 1000);
+  setTimeout(() => o.remove(), (2 * max + 0.6) * 1000);
+}
+function setMode(theory) {
+  document.body.classList.toggle('theory', theory);
+  $('#tasksView').hidden = theory; $('#theoryView').hidden = !theory;
+  $('#hTitle').textContent = theory ? 'C# teorie' : 'C# cvičebnice';
+  $('#hSub').innerHTML = theory ? 'Procvič si teorii z učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a> – výběr, doplňování, hledání chyb, řazení a spojování.' : 'Vygeneruje ti zadání podle toho, co už umíš. Podle učebnice <a href="https://dawissl.github.io/hradebni-pgm/" target="_blank" rel="noopener">Hradební programování</a>.';
+  const b = $('#switchBtn');
+  b.innerHTML = theory ? '<span>← Zpět na úlohy</span>' : '<span>Procvičování teorie →</span>';
+  b.style.backgroundImage = `url(${theory ? pixelCanvas('#16a34a', '#2563eb') : pixelCanvas('#2563eb', '#16a34a')})`;
+  store.set('view', theory ? 'theory' : 'tasks');
+  if (theory) renderTheory();
+  renderPlayer();
+  scrollTo({ top: 0 });
+}
+$('#switchBtn').addEventListener('click', () => { const t = !document.body.classList.contains('theory'); pixelWipe(t, () => setMode(t)); });
+
+// ---------- levý panel ----------
+function renderThSide() {
+  const groups = [{ g: 'Úvod', items: [THCAT.alg] }].concat(GROUPS.map(g => ({ g: g.g, items: g.items.map(([id]) => THCAT[id]) })));
+  const count = id => QS.filter(q => q.c === id).length;
+  $('#thCats').innerHTML = groups.map((g, gi) => `<div class="grp"><h3>${esc(g.g)}<button data-thgrp="${gi}">vše</button></h3><div class="chips">` +
+    g.items.filter(c => count(c.id)).map(c => `<label class="chip"><input type="checkbox" value="${c.id}" ${TH.sel.has(c.id) ? 'checked' : ''}>${esc(c.name)}<small>${count(c.id)}</small></label>`).join('') + '</div></div>').join('');
+  $('#thModes').innerHTML = Object.entries(THMODES).map(([k, [n, d]]) => `<button data-thmode="${k}" aria-pressed="${TH.mode === k}"><b>${n}</b><span>${k === 'fix' ? TH.wrong.size + ' otázek' : d}</span></button>`).join('');
+  const s = TH.stats;
+  $('#thStats').innerHTML = `<div><b>${s.answered}</b><span>odpovědí</span></div><div><b>${s.answered ? Math.round(s.correct / s.answered * 100) : 0} %</b><span>správně</span></div><div><b>${s.bestRush}</b><span>rekord rychlokola</span></div>`;
+}
+$('#thCats').addEventListener('change', e => { if (e.target.type !== 'checkbox') return; e.target.checked ? TH.sel.add(e.target.value) : TH.sel.delete(e.target.value); saveTh(); if (!TH.run || TH.run.finished) { TH.run = null; renderTheory(); } });
+$('#thCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-thgrp]'); if (!b) return;
+  const groups = [['alg']].concat(GROUPS.map(g => g.items.map(([id]) => id)));
+  const ids = groups[+b.dataset.thgrp].filter(id => QS.some(q => q.c === id)); const all = ids.every(id => TH.sel.has(id));
+  ids.forEach(id => all ? TH.sel.delete(id) : TH.sel.add(id)); saveTh(); renderThSide(); if (!TH.run || TH.run.finished) { TH.run = null; renderTheory(); }
+});
+$('#thModes').addEventListener('click', e => { const b = e.target.closest('[data-thmode]'); if (!b) return; TH.mode = b.dataset.thmode; saveTh(); renderThSide(); if (!TH.run || TH.run.finished) { TH.run = null; renderTheory(); } });
+
+// ---------- hlavní plocha ----------
+function renderTheory() {
+  renderThSide();
+  if (TH.run && !TH.run.finished) return renderQ();
+  const pool = thPool();
+  $('#thMain').innerHTML = `<div class="thstart">
+    <h2>${THMODES[TH.mode][0]}</h2>
+    <p>${TH.mode === 'round' ? '10 otázek z vybraných kategorií. Za každou správnou odpověď ' + XP_Q + ' XP, za sérii 3 správných v řadě bonus.' : TH.mode === 'rush' ? 'Máš 60 sekund. Odpověz na co nejvíc otázek – každá chyba ubere 5 sekund.' : 'Otázky, které jsi někdy pokazil. Když odpovíš správně, z opravny zmizí.'}</p>
+    <div class="types">${Object.values(TYPE_LABEL).map(t => `<span>${t}</span>`).join('')}</div>
+    <p class="hint">${pool.length ? `V zásobníku je ${pool.length} otázek.` : TH.mode === 'fix' ? 'Opravna je prázdná – zatím jsi nic nepokazil.' : 'Vyber vlevo aspoň jednu kategorii.'}</p>
+    <button class="btn main big" id="thGo" ${pool.length ? '' : 'disabled'}>Spustit</button>
+    <p class="hint">Klávesy: 1–4 nebo A–D vyberou odpověď, Enter potvrdí a pokračuje.</p>
+  </div>`;
+}
+function startRun() {
+  const pool = thPool(); if (!pool.length) return;
+  const order = makeRng((Math.random() * 1e9) | 0).shuffle(pool);
+  TH.run = { mode: TH.mode, queue: order, idx: 0, total: TH.mode === 'round' ? Math.min(10, pool.length) : TH.mode === 'fix' ? pool.length : Infinity, correct: 0, answered: 0, combo: 0, xp: 0, mistakes: [], q: instQ(order[0]), state: {}, checked: false, ends: TH.mode === 'rush' ? Date.now() + 60000 : 0 };
+  if (TH.mode === 'rush') TH.run.timer = setInterval(tickRush, 200);
+  renderQ();
+}
+function tickRush() {
+  const r = TH.run; if (!r || r.finished) return;
+  const left = Math.max(0, r.ends - Date.now());
+  const el = $('#thTime'); if (el) { el.textContent = (left / 1000).toFixed(0) + ' s'; el.parentElement.style.setProperty('--p', left / 600 + '%'); }
+  if (left <= 0) finishRun();
+}
+function nextQ() {
+  const r = TH.run; r.idx++;
+  if (r.idx >= r.total) return finishRun();
+  if (r.idx >= r.queue.length) { r.queue = r.queue.concat(makeRng((Math.random() * 1e9) | 0).shuffle(thPool())); }
+  r.q = instQ(r.queue[r.idx]); r.state = {}; r.checked = false; renderQ();
+}
+function codeBlock(code) { return code ? `<div class="codebox"><pre><code>${hl(code)}</code></pre></div>` : ''; }
+function renderQ() {
+  const r = TH.run, q = r.q, s = r.state;
+  const prog = r.mode === 'rush' ? `<div class="thtime" style="--p:100%"><i></i><b id="thTime">60 s</b></div>` : `<div class="thdots">${Array.from({ length: r.total }, (_, i) => `<i class="${i < r.idx ? (r.mistakes.some(m => m.i === i) ? 'bad' : 'ok') : i === r.idx ? 'cur' : ''}"></i>`).join('')}</div>`;
+  let body = '';
+  if (q.t === 'abc' || q.t === 'tf') {
+    body = `<div class="opts${q.t === 'tf' ? ' two' : ''}">${q.o.map((o, i) => { let cls = ''; if (r.checked) { if (i === (q.t === 'tf' ? (q.a ? 0 : 1) : q.a)) cls = 'ok'; else if (i === s.pick) cls = 'bad'; } else if (i === s.pick) cls = 'sel'; return `<button class="qopt ${cls}" data-pick="${i}" ${r.checked ? 'disabled' : ''}><kbd>${q.t === 'tf' ? (i ? 'N' : 'P') : 'ABCD'[i]}</kbd><span>${esc(o)}</span></button>`; }).join('')}</div>`;
+  } else if (q.t === 'wr') {
+    body = `<div class="wrrow"><input id="thInput" class="wrin ${r.checked ? (s.ok ? 'ok' : 'bad') : ''}" autocomplete="off" spellcheck="false" placeholder="Napiš odpověď…" value="${esc(s.text || '')}" ${r.checked ? 'disabled' : ''}></div>${r.checked && !s.ok ? `<p class="corr">Správně: <code>${esc(q.a[0])}</code></p>` : ''}`;
+  } else if (q.t === 'bug') {
+    body = `<div class="buglines">${q.lines.map((l, i) => { let cls = ''; if (r.checked) { if (i === q.a) cls = 'ok'; else if (i === s.pick) cls = 'bad'; } else if (i === s.pick) cls = 'sel'; return `<button class="bl ${cls}" data-pick="${i}" ${r.checked ? 'disabled' : ''}><em>${i + 1}</em><code>${hl(l)}</code></button>`; }).join('')}</div>`;
+  } else if (q.t === 'ord') {
+    const placed = s.order || [];
+    body = `<p class="lbl">Klikej v tomhle pořadí:</p><div class="ordpool">${q.shuffled.filter(i => !placed.includes(i)).map(i => `<button class="ordit" data-ord="${i}" ${r.checked ? 'disabled' : ''}>${esc(q.items[i])}</button>`).join('') || '<span class="hint">Všechno je seřazené.</span>'}</div>
+      <ol class="ordres">${placed.map((i, k) => `<li class="${r.checked ? (i === k ? 'ok' : 'bad') : ''}"><button data-unord="${k}" ${r.checked ? 'disabled' : ''}>${esc(q.items[i])}</button></li>`).join('')}</ol>
+      ${r.checked && !s.ok ? `<p class="corr">Správné pořadí: ${q.items.map((x, i) => `${i + 1}. ${esc(x)}`).join(' · ')}</p>` : ''}`;
+  } else if (q.t === 'mat') {
+    const pairs = s.pairs || {}; // levý index → pravý index
+    const usedR = Object.values(pairs);
+    body = `<div class="match"><div>${q.pairs.map((p, i) => { const pr = pairs[i]; let cls = pr !== undefined ? 'paired' : s.left === i ? 'sel' : ''; if (r.checked) cls = pr === i ? 'ok' : 'bad'; return `<button class="mt" data-ml="${i}" ${r.checked ? 'disabled' : ''}>${esc(p[0])}${pr !== undefined ? `<small>→ ${esc(q.pairs[pr][1])}</small>` : ''}</button>`; }).join('')}</div>
+      <div>${q.right.map(j => `<button class="mt r ${usedR.includes(j) ? 'used' : ''}" data-mr="${j}" ${r.checked || usedR.includes(j) ? 'disabled' : ''}>${esc(q.pairs[j][1])}</button>`).join('')}</div></div>
+      ${r.checked && !s.ok ? `<p class="corr">Správně: ${q.pairs.map(p => `${esc(p[0])} → ${esc(p[1])}`).join(' · ')}</p>` : ''}`;
+  }
+  const ready = r.checked || (q.t === 'abc' || q.t === 'tf' || q.t === 'bug' ? s.pick !== undefined : q.t === 'wr' ? (s.text || '').trim() !== '' : q.t === 'ord' ? (s.order || []).length === q.items.length : Object.keys(s.pairs || {}).length === q.pairs.length);
+  $('#thMain').innerHTML = `<div class="thq">
+    <div class="thtop">${prog}<span class="combo${r.combo >= 3 ? ' hot' : ''}">${r.combo >= 2 ? 'Série ' + r.combo + '×' : ''}</span><span class="thscore">${r.correct} správně</span></div>
+    <div class="qhead"><span class="qtype">${TYPE_LABEL[q.t]}</span><a class="pill c" href="${THCAT[q.c].url}" target="_blank" rel="noopener">${esc(THCAT[q.c].name)}</a></div>
+    <h2 class="qtext">${esc(q.q)}</h2>
+    ${q.t !== 'bug' ? codeBlock(q.code) : ''}
+    ${body}
+    ${r.checked ? `<div class="fb ${s.ok ? 'ok' : 'bad'}"><b>${s.ok ? r.combo >= 3 ? 'Správně! Série ' + r.combo + '×' : 'Správně!' : 'Tohle ne.'}</b> ${esc(q.e || '')}</div>` : ''}
+    <div class="qact">${r.mode !== 'rush' ? '<button class="btn" id="thQuit">Ukončit</button>' : '<span></span>'}<button class="btn main" id="thNext" ${ready ? '' : 'disabled'}>${r.checked ? (r.idx + 1 >= r.total ? 'Výsledky' : 'Další otázka') : 'Zkontrolovat'}</button></div>
+  </div>`;
+  const inp = $('#thInput'); if (inp && !r.checked) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  if (r.mode === 'rush') tickRush();
+}
+function checkQ() {
+  const r = TH.run, q = r.q, s = r.state; let ok;
+  if (q.t === 'abc' || q.t === 'bug') ok = s.pick === q.a;
+  else if (q.t === 'tf') ok = (s.pick === 0) === q.a;
+  else if (q.t === 'wr') ok = q.a.some(a => normAns(a) === normAns(s.text || ''));
+  else if (q.t === 'ord') ok = s.order.every((v, i) => v === i);
+  else ok = q.pairs.every((_, i) => s.pairs[i] === i);
+  s.ok = ok; r.checked = true; r.answered++;
+  TH.stats.answered++;
+  if (ok) {
+    r.correct++; r.combo++; TH.stats.correct++;
+    r.xp += XP_Q + (r.combo >= 3 ? 1 : 0);
+    if (r.mode === 'fix') TH.wrong.delete(q.key);
+  } else {
+    r.combo = 0; r.mistakes.push({ i: r.idx, q });
+    TH.wrong.add(q.key);
+    if (r.mode === 'rush') r.ends -= 5000;
+  }
+  saveTh(); renderQ();
+  if (r.mode === 'rush') setTimeout(() => { if (TH.run === r && !r.finished && r.checked) nextQ(); }, ok ? 650 : 1600);
+}
+function finishRun() {
+  const r = TH.run; if (!r || r.finished) return;
+  r.finished = true; clearInterval(r.timer);
+  const before = xpTotal();
+  store.set('thxp', store.get('thxp', 0) + r.xp);
+  if (r.mode === 'round' && r.answered >= r.total && r.correct === r.total && r.total >= 10) TH.stats.perfect++;
+  if (r.mode === 'round') TH.stats.bestRound = Math.max(TH.stats.bestRound, r.correct);
+  if (r.mode === 'rush') TH.stats.bestRush = Math.max(TH.stats.bestRush, r.correct);
+  saveTh();
+  if (r.answered >= 5) addActivity('th:' + Date.now());
+  gained(before);
+  const pct = r.answered ? Math.round(r.correct / r.answered * 100) : 0;
+  const msg = pct === 100 ? 'Bez jediné chyby!' : pct >= 80 ? 'Výborně!' : pct >= 50 ? 'Dobrá práce, ještě kousek.' : 'Projdi si kapitoly a zkus to znovu.';
+  $('#thMain').innerHTML = `<div class="thend">
+    <p class="big">${r.correct}<small>/${r.answered}</small></p><h2>${msg}</h2>
+    <p class="hint">${pct} % správně · +${r.xp} XP${r.mode === 'rush' ? ` · rekord rychlokola ${TH.stats.bestRush}` : ''}</p>
+    ${r.mistakes.length ? `<h3 class="dsec">Na co se podívat</h3><ul class="miss">${r.mistakes.map(m => `<li><b>${esc(m.q.q)}</b><span>${esc(m.q.e || '')}</span><a href="${THCAT[m.q.c].url}" target="_blank" rel="noopener">${esc(THCAT[m.q.c].name)} →</a></li>`).join('')}</ul>` : ''}
+    <div class="qact"><button class="btn" id="thBack">Zpět</button><button class="btn main" id="thAgain">Hrát znovu</button></div>
+  </div>`;
+  renderThSide();
+}
+$('#thMain').addEventListener('click', e => {
+  const r = TH.run;
+  if (e.target.closest('#thGo') || e.target.closest('#thAgain')) { startRun(); return; }
+  if (e.target.closest('#thBack')) { TH.run = null; renderTheory(); return; }
+  if (e.target.closest('#thQuit')) { if (r && r.answered) finishRun(); else { if (r) clearInterval(r.timer); TH.run = null; renderTheory(); } return; }
+  if (!r || r.finished) return;
+  if (e.target.closest('#thNext')) { r.checked ? nextQ() : checkQ(); return; }
+  if (r.checked) return;
+  const s = r.state, q = r.q; let b;
+  if ((b = e.target.closest('[data-pick]'))) s.pick = +b.dataset.pick;
+  else if ((b = e.target.closest('[data-ord]'))) (s.order = s.order || []).push(+b.dataset.ord);
+  else if ((b = e.target.closest('[data-unord]'))) s.order.splice(+b.dataset.unord, 1);
+  else if ((b = e.target.closest('[data-ml]'))) { const i = +b.dataset.ml; s.pairs = s.pairs || {}; if (s.pairs[i] !== undefined) delete s.pairs[i]; else s.left = i; }
+  else if ((b = e.target.closest('[data-mr]'))) { if (s.left === undefined) return; s.pairs = s.pairs || {}; s.pairs[s.left] = +b.dataset.mr; s.left = undefined; const free = q.pairs.findIndex((_, i) => s.pairs[i] === undefined); if (free >= 0) s.left = free; }
+  else return;
+  renderQ();
+});
+$('#thMain').addEventListener('input', e => { if (e.target.id === 'thInput' && TH.run) { TH.run.state.text = e.target.value; const n = $('#thNext'); if (n) n.disabled = !e.target.value.trim(); } });
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('theory') || $('#detail').open) return;
+  const r = TH.run;
+  if (e.key === 'Enter') {
+    if (!r || r.finished) { if (!e.target.closest('button, a, input')) { const b = $('#thGo') || $('#thAgain'); if (b && !b.disabled) { e.preventDefault(); startRun(); } } return; }
+    const n = $('#thNext'); if (n && !n.disabled) { e.preventDefault(); r.checked ? nextQ() : checkQ(); } return;
+  }
+  if (!r || r.finished || r.checked || e.target.id === 'thInput') return;
+  const k = e.key.toLowerCase();
+  let i = '1234'.indexOf(k); if (i < 0) i = 'abcd'.indexOf(k);
+  if (r.q.t === 'tf') { if (k === 'p') i = 0; if (k === 'n' || k === 'l') i = 1; }
+  if (i >= 0 && (r.q.t === 'abc' || r.q.t === 'tf') && i < r.q.o.length) { r.state.pick = i; renderQ(); }
+});
+
 
 // start
 if (!['top', 'main', 'win'].includes(st.mode)) st.mode = 'top';
 st.set = store.get('setMode') === st.mode ? store.get('set', []) : [];
 renderSide(); renderStats();
 if (!st.set.length) generate(); else render();
+if (store.get('view') === 'theory') setMode(true); else { $('#switchBtn').style.backgroundImage = `url(${pixelCanvas('#2563eb', '#16a34a')})`; }
 }
 
 </script>

@@ -480,6 +480,7 @@ function xpTotal() {
   let xp = 0;
   st.done.forEach(id => { const t = byId(id); if (t) xp += XP_TASK[t.d]; });
   PROJECTS.forEach(pr => { const n = projDone(pr); xp += n * XP_GOAL + (n === pr.goals.length ? XP_PROJECT : 0); });
+  xp += store.get('thxp', 0);
   return xp;
 }
 function levelOf(xp) {
@@ -509,17 +510,21 @@ function badges() {
     ['Stavitel', 'Dokonči první projekt', projDoneN >= 1],
     ['Architekt', 'Dokonči 5 projektů', projDoneN >= 5],
     ['Srdcař', 'Dokonči projekt Statistiky Dynama', dyn && projDone(dyn) === dyn.goals.length],
+    ['Teoretik', '100 správných odpovědí v teorii', (store.get('thstats', {}).correct || 0) >= 100],
+    ['Bez chyby', 'Kolo teorie 10/10', (store.get('thstats', {}).perfect || 0) >= 1],
+    ['Blesk', 'Rychlokolo s 20 správnými', (store.get('thstats', {}).bestRush || 0) >= 20],
   ];
 }
 function renderPlayer() {
   const xp = xpTotal(), L = levelOf(xp), s = streak(), today = st.days[dayKey()] || 0;
-  $('#player').innerHTML = `<button class="pl" id="plBtn" aria-label="Profil a odznaky">
+  const html = `<button class="pl plBtn" aria-label="Profil a odznaky">
     <span class="lvl">${L.n}</span>
     <span class="plmain"><b>${esc(L.name)}</b><span class="xpbar"><i style="width:${L.pct}%"></i></span><span class="xptxt">${xp} XP${L.next ? ` · další level za ${L.next - xp} XP` : ' · maximální level'}</span></span>
   </button>
   <div class="plrow"><span class="streak${today ? ' on' : ''}">${FLAME}<b>${s}</b> ${s === 1 ? 'den' : s >= 2 && s <= 4 ? 'dny' : 'dní'} v řadě</span>
   <span class="daily">Dnes ${Math.min(today, DAILY_GOAL)}/${DAILY_GOAL}<span class="dots">${Array.from({ length: DAILY_GOAL }, (_, i) => `<i class="${i < today ? 'f' : ''}"></i>`).join('')}</span></span></div>
   ${!today && s ? '<p class="hint warn-t">Dnes jsi ještě nic nevyřešil – udrž sérii!</p>' : ''}`;
+  document.querySelectorAll('.player-slot').forEach(el => el.innerHTML = html);
 }
 function toast(html, big) {
   const t = document.createElement('div'); t.className = 'toast' + (big ? ' big' : ''); t.innerHTML = html;
@@ -542,7 +547,7 @@ function openProfile() {
   d.querySelector('.dbody').innerHTML = `
     <div class="dhead"><div><h2>Level ${L.n}: ${esc(L.name)}</h2><p class="hint" style="margin-top:4px">${xp} XP · série ${streak()} · nejdelší série ${best} · vyřešeno ${st.done.size} úloh</p></div>
     <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
-    <p class="hint">Lehká úloha ${XP_TASK[1]} XP, střední ${XP_TASK[2]} XP, těžká ${XP_TASK[3]} XP, etapa projektu ${XP_GOAL} XP, dokončený projekt +${XP_PROJECT} XP. Sérii držíš, když každý den něco vyřešíš.</p>
+    <p class="hint">Lehká úloha ${XP_TASK[1]} XP, střední ${XP_TASK[2]} XP, těžká ${XP_TASK[3]} XP, etapa projektu ${XP_GOAL} XP, dokončený projekt +${XP_PROJECT} XP, správná odpověď v teorii 3 XP. Sérii držíš, když každý den něco vyřešíš.</p>
     <h3 class="dsec">Posledních 5 týdnů</h3><div class="cal">${cal.join('')}</div>
     <h3 class="dsec">Odznaky</h3>
     <div class="badges">${badges().map(([n, d2, ok]) => `<div class="bdg${ok ? ' ok' : ''}"><b>${esc(n)}</b><span>${esc(d2)}</span></div>`).join('')}</div>
@@ -551,11 +556,14 @@ function openProfile() {
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
 }
-$('#player').addEventListener('click', e => { if (e.target.closest('#plBtn')) openProfile(); });
+document.addEventListener('click', e => { if (e.target.closest('.plBtn')) openProfile(); });
+
+// THEORY
 
 // start
 if (!['top', 'main', 'win'].includes(st.mode)) st.mode = 'top';
 st.set = store.get('setMode') === st.mode ? store.get('set', []) : [];
 renderSide(); renderStats();
 if (!st.set.length) generate(); else render();
+if (store.get('view') === 'theory') setMode(true); else { $('#switchBtn').style.backgroundImage = `url(${pixelCanvas('#2563eb', '#16a34a')})`; }
 }
