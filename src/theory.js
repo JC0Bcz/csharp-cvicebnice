@@ -1,7 +1,23 @@
 // ===================== TEORIE: banka otázek =====================
 // typy: abc (výběr), tf (pravda/lež), wr (doplň), bug (najdi chybný řádek), ord (seřaď), mat (spoj dvojice)
-const THCATS = [{ id: 'alg', name: 'Algoritmizace a diagramy', url: BOOK + '02-algoritmus/', group: 'Úvod' }].concat(CATS);
+// skupiny kategorií teorie: kapitoly z úloh + kapitoly, které jsou jen teoretické
+const TH_EXTRA = {
+  alg: ['Algoritmizace a diagramy', '02-algoritmus'], dekompozice: ['Dekompozice problému', '04-dekompozice'], dotnet: ['.NET a vývojové prostředí', '06-dotnet'],
+  pamet: ['Hodnotové a referenční typy', '49-hodnotove-referencni'], nullable: ['Nullable a operátory ?. ??', '491-nullable'], gc: ['Garbage collector', '51-gc'],
+  ladeni: ['Ladění a debugging', '36-ladeni'], testovani: ['Testování', '361-principy-testovani'],
+  kompozice: ['Kompozice vs. dědičnost', '47-kompozice'], solid: ['Singleton a SOLID', '472-singleton-solid'], pattern: ['Pattern matching', '461-pattern-matching'],
+  cyklus: ['Životní cyklus vývoje', '511-zivotni-cyklus'], slozitost: ['Složitost algoritmů', '53-slozitost'], git: ['Git a verzování', '56-git'], uxui: ['Principy UX a UI', '26-ux-ui'],
+};
+const THCATS = CATS.concat(Object.entries(TH_EXTRA).map(([id, [name, u]]) => ({ id, name, url: BOOK + u + '/' })));
 const THCAT = Object.fromEntries(THCATS.map(c => [c.id, c]));
+const TH_GROUPS = [
+  { g: 'Úvod', ids: ['alg', 'dekompozice', 'dotnet'] },
+  ...GROUPS.map(g => ({ g: g.g, ids: g.items.map(([id]) => id) })),
+  { g: 'Práce s pamětí', ids: ['pamet', 'nullable', 'gc'] },
+  { g: 'Ladění a testování', ids: ['ladeni', 'testovani'] },
+  { g: 'Návrh kódu', ids: ['kompozice', 'solid', 'pattern'] },
+  { g: 'Vývoj v praxi', ids: ['cyklus', 'slozitost', 'git', 'uxui'] },
+];
 const QS = [];
 const abc = (c, q, o, a, e, code) => QS.push({ t: 'abc', c, q, o, a, e, code });
 const tf = (c, q, a, e, code) => QS.push({ t: 'tf', c, q, a, e, code });

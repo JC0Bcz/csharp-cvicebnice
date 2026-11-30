@@ -74,9 +74,9 @@ $('#switchBtn').addEventListener('click', () => { const t = !document.body.class
 
 // ---------- levý panel ----------
 function renderThSide() {
-  const groups = [{ g: 'Úvod', items: [THCAT.alg] }].concat(GROUPS.map(g => ({ g: g.g, items: g.items.map(([id]) => THCAT[id]) })));
+  const groups = TH_GROUPS.map(g => ({ g: g.g, items: g.ids.map(id => THCAT[id]) }));
   const count = id => QS.filter(q => q.c === id).length;
-  $('#thCats').innerHTML = groups.map((g, gi) => `<div class="grp"><h3>${esc(g.g)}<button data-thgrp="${gi}">vše</button></h3><div class="chips">` +
+  $('#thCats').innerHTML = groups.map((g, gi) => !g.items.some(c => count(c.id)) ? '' : `<div class="grp"><h3>${esc(g.g)}<button data-thgrp="${gi}">vše</button></h3><div class="chips">` +
     g.items.filter(c => count(c.id)).map(c => `<label class="chip"><input type="checkbox" value="${c.id}" ${TH.sel.has(c.id) ? 'checked' : ''}>${esc(c.name)}<small>${count(c.id)}</small></label>`).join('') + '</div></div>').join('');
   $('#thModes').innerHTML = Object.entries(THMODES).map(([k, [n, d]]) => `<button data-thmode="${k}" aria-pressed="${TH.mode === k}"><b>${n}</b><span>${k === 'fix' ? TH.wrong.size + ' otázek' : d}</span></button>`).join('');
   const s = TH.stats;
@@ -85,7 +85,7 @@ function renderThSide() {
 $('#thCats').addEventListener('change', e => { if (e.target.type !== 'checkbox') return; e.target.checked ? TH.sel.add(e.target.value) : TH.sel.delete(e.target.value); saveTh(); if (!TH.run || TH.run.finished) { TH.run = null; renderTheory(); } });
 $('#thCats').addEventListener('click', e => {
   const b = e.target.closest('[data-thgrp]'); if (!b) return;
-  const groups = [['alg']].concat(GROUPS.map(g => g.items.map(([id]) => id)));
+  const groups = TH_GROUPS.map(g => g.ids);
   const ids = groups[+b.dataset.thgrp].filter(id => QS.some(q => q.c === id)); const all = ids.every(id => TH.sel.has(id));
   ids.forEach(id => all ? TH.sel.delete(id) : TH.sel.add(id)); saveTh(); renderThSide(); if (!TH.run || TH.run.finished) { TH.run = null; renderTheory(); }
 });
@@ -143,7 +143,7 @@ function renderQ() {
   } else if (q.t === 'mat') {
     const pairs = s.pairs || {}; // levý index → pravý index
     const usedR = Object.values(pairs);
-    body = `<div class="match"><div>${q.pairs.map((p, i) => { const pr = pairs[i]; let cls = pr !== undefined ? 'paired' : s.left === i ? 'sel' : ''; if (r.checked) cls = pr === i ? 'ok' : 'bad'; return `<button class="mt" data-ml="${i}" ${r.checked ? 'disabled' : ''}>${esc(p[0])}${pr !== undefined ? `<small>→ ${esc(q.pairs[pr][1])}</small>` : ''}</button>`; }).join('')}</div>
+    body = `<div class="match"><div>${q.pairs.map((p, i) => { const pr = pairs[i]; let cls = pr !== undefined ? 'paired' : s.left === i ? 'sel' : ''; if (r.checked) cls = pr !== undefined && q.pairs[pr][1] === p[1] ? 'ok' : 'bad'; return `<button class="mt" data-ml="${i}" ${r.checked ? 'disabled' : ''}>${esc(p[0])}${pr !== undefined ? `<small>→ ${esc(q.pairs[pr][1])}</small>` : ''}</button>`; }).join('')}</div>
       <div>${q.right.map(j => `<button class="mt r ${usedR.includes(j) ? 'used' : ''}" data-mr="${j}" ${r.checked || usedR.includes(j) ? 'disabled' : ''}>${esc(q.pairs[j][1])}</button>`).join('')}</div></div>
       ${r.checked && !s.ok ? `<p class="corr">Správně: ${q.pairs.map(p => `${esc(p[0])} → ${esc(p[1])}`).join(' · ')}</p>` : ''}`;
   }
@@ -166,7 +166,7 @@ function checkQ() {
   else if (q.t === 'tf') ok = (s.pick === 0) === q.a;
   else if (q.t === 'wr') ok = q.a.some(a => normAns(a) === normAns(s.text || ''));
   else if (q.t === 'ord') ok = s.order.every((v, i) => v === i);
-  else ok = q.pairs.every((_, i) => s.pairs[i] === i);
+  else ok = q.pairs.every((p, i) => s.pairs[i] !== undefined && q.pairs[s.pairs[i]][1] === p[1]);
   s.ok = ok; r.checked = true; r.answered++;
   TH.stats.answered++;
   if (ok) {

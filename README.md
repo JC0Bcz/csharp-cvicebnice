@@ -6,7 +6,7 @@ Generátor zadání na procvičování programování v C#. Vybereš, co už um�
 
 - 162 úloh ve třech obtížnostech; každá úloha má mnoho variant zadání (jiná čísla, data, témata), dohromady přes 47 000 zadání
 - 12 projektů – větší programy po etapách (Šibenice, Piškvorky, Hledání min, Had, Textová adventura, Statistiky Dynama, Pexeso ve WinForms…) s bonusy a vzorovým řešením
-- **Procvičování teorie** (zelená sekce): 168 otázek z kapitol učebnice v 6 typech – výběr A–D, pravda/lež, doplňování, najdi chybu v kódu, seřazení a spojování dvojic; režimy Kolo, Rychlokolo a Opravna chyb
+- **Procvičování teorie** (zelená sekce): 390 otázek ze 41 témat učebnice (včetně .NET, paměti, ladění, testování, SOLID, Gitu, složitosti a UX) v 6 typech – výběr A–D, pravda/lež, doplňování, najdi chybu v kódu, seřazení a spojování dvojic; režimy Kolo, Rychlokolo a Opravna chyb
 - levely, XP, denní série a odznaky
 - ke každému zadání algoritmus v krocích a vývojový diagram
 - vzorové řešení pro konzoli (top-level statements i `class Program` s `Main`) a pro WinForms
