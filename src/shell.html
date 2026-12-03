@@ -148,6 +148,9 @@ ol.goals label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;cu
 ol.goals input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--easy);flex:none}
 ol.goals span::before{content:counter(g) ". ";font-weight:700;color:var(--vioink)}
 ol.goals input:checked+span{color:var(--mute);text-decoration:line-through}
+ol.goals .gok{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+ol.goals .gok::before{content:'✓ '}
+ol.goals input:checked+span .gok{text-decoration:none}
 ol.goals code,ul.bonus code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--card);border:1px solid var(--line);padding:0 4px;border-radius:3px}
 pre.sample{background:var(--code);color:var(--codeink);border-radius:4px;font-size:13px}
 ul.bonus{margin:0;padding-left:20px}ul.bonus li{margin-bottom:4px}

@@ -504,6 +504,7 @@ function openProject(id) {
     <p class="z">${pr.z}</p>
     <div class="acts"><button class="btn sm" data-act="pcz">Kopírovat zadání</button></div>
     <h3 class="dsec">Etapy <span class="num">${projDone(pr)}/${pr.goals.length}</span></h3>
+    <p class="note">Jdi postupně – každá etapa staví na předchozí a na jejím konci musí program jít spustit a vyzkoušet.</p>
     <ol class="goals">${pr.goals.map((t, i) => `<li><label><input type="checkbox" data-act="goal" data-i="${i}" ${g[i] ? 'checked' : ''}><span>${t}</span></label></li>`).join('')}</ol>
     <h3 class="dsec">Ukázka běhu</h3>
     <pre class="sample">${esc(pr.out)}</pre>
