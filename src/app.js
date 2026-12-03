@@ -20,10 +20,11 @@ let st = {
   diff: new Set(store.get('diff', [1, 2, 3])),
   earlier: store.get('earlier', true),
   all: store.get('all', false),
+  ne: store.get('ne', false),
   done: new Set(store.get('done', [])),
   tab: 'set', set: [], libShown: 30, q: '',
 };
-const save = () => { store.set('mode', st.mode); store.set('sel', [...st.sel]); store.set('diff', [...st.diff]); store.set('earlier', st.earlier); store.set('all', st.all); };
+const save = () => { store.set('mode', st.mode); store.set('sel', [...st.sel]); store.set('diff', [...st.diff]); store.set('earlier', st.earlier); store.set('all', st.all); store.set('ne', st.ne); };
 
 // ---------- filtrování ----------
 function visibleCats() { return CATS.filter(c => st.mode === 'win' || !c.win); }
@@ -42,7 +43,7 @@ function matching() {
   const core = sel.filter(id => !BASICS.includes(id));
   return TASKS.filter(t => availableIn(t, st.mode) && st.diff.has(t.d)
     && t.c.every(c => allowed.has(c)) && t.c.some(c => st.sel.has(c))
-    && (!st.all || core.every(c => t.c.includes(c))));
+    && (!st.all || core.every(c => t.c.includes(c))) && (!st.ne || t.ne));
 }
 const score = t => t.c.filter(c => st.sel.has(c) && !BASICS.includes(c)).length;
 
@@ -155,7 +156,7 @@ function card(item, i, lib, si = i) {
   const p = params(t, item.v);
   const cats = catsOf(t, p);
   const sc = score(t);
-  const combo = sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '';
+  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '') + (t.ne ? '<span class="pill ne" title="Vymyšlená pravidla – našeptávač je nezná">Netradiční</span>' : '');
   const tags = cats.filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('');
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
@@ -188,7 +189,7 @@ function fixCard(item, i, si) {
   const key = 's' + si;
   return `<article class="task" data-kind="fix" data-key="${key}" data-id="${t.id}" data-v="${item.v}" data-m="${item.m}">
   <div class="th"><h3>${i + 1}. Oprav chybu: ${esc(val(t.t, p))}</h3><span class="num">#${item.v + 1}</span></div>
-  <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span><span class="pill fix">Oprav kód</span></div>
+  <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span><span class="pill fix">Oprav kód</span>${t.ne ? '<span class="pill ne">Netradiční</span>' : ''}</div>
   <p class="z"><b>Program má řešit:</b> ${val(t.z, p)}</p>
   <p class="z">Kód se přeloží, ale v jednom řádku je chyba, takže nedělá, co má. Najdi ji, oprav a vysvětli, co by se stalo.</p>
   <div class="codebox"><div class="cbar"><span>${st.mode === 'win' ? 'Form1.cs' : 'Program.cs'} (s chybou)</span><button data-act="copyfix">Kopírovat</button></div><pre><code>${hl(mu.code)}</code></pre></div>
@@ -230,7 +231,7 @@ function renderSide() {
   $('#cats').innerHTML = GROUPS.filter(g => st.mode === 'win' || !g.win).map((g, gi) => `<div class="grp"><h3>${esc(g.g)}<button data-grp="${gi}">vše</button></h3><div class="chips">` +
     g.items.map(([id, name]) => `<label class="chip"><input type="checkbox" value="${id}" ${st.sel.has(id) ? 'checked' : ''}>${esc(name)}</label>`).join('') + '</div></div>').join('');
   document.querySelectorAll('#diffs input').forEach(i => i.checked = st.diff.has(+i.value));
-  $('#optEarlier').checked = st.earlier; $('#optAll').checked = st.all;
+  $('#optEarlier').checked = st.earlier; $('#optAll').checked = st.all; $('#optNe').checked = st.ne;
 }
 
 function render(fresh) {
@@ -317,6 +318,7 @@ $('#upto').addEventListener('change', e => { const id = e.target.value; if (!id)
 $('#diffs').addEventListener('change', e => { const v = +e.target.value; e.target.checked ? st.diff.add(v) : st.diff.delete(v); save(); render(); });
 $('#optEarlier').addEventListener('change', e => { st.earlier = e.target.checked; save(); render(); });
 $('#optAll').addEventListener('change', e => { st.all = e.target.checked; save(); render(); });
+$('#optNe').addEventListener('change', e => { st.ne = e.target.checked; save(); render(); });
 $('#genBtn').addEventListener('click', generate);
 $('#jump').addEventListener('click', () => $('#tasks').scrollIntoView({ behavior: 'smooth' }));
 $('#tabSet').addEventListener('click', () => { st.tab = 'set'; render(); });
