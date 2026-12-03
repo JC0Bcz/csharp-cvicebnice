@@ -68,19 +68,24 @@ function generate() {
   const r = Math.random;
   // váha: úlohy, které kombinují víc vybraných kategorií, dostanou přednost
   let bag = pool.slice();
+  const recent = store.get('recent', []);
   const out = [];
   const diffs = [...st.diff].sort();
   while (out.length < want && pool.length) {
     if (!bag.length) bag = pool.slice();
     const d = diffs[out.length % diffs.length];
     let cand = bag.filter(t => t.d === d); if (!cand.length) cand = bag;
-    const weights = cand.map(t => 1 + score(t) * score(t));
+    const weights = cand.map(t => (1 + score(t) * score(t)) * (recent.includes(t.id) ? 0.15 : 1));
     let x = r() * weights.reduce((a, b) => a + b, 0), k = 0;
     while (x > weights[k]) { x -= weights[k]; k++; }
     const t = cand[Math.min(k, cand.length - 1)];
     bag.splice(bag.indexOf(t), 1);
-    out.push({ id: t.id, v: pickVariant(t, r) });
+    const it = { id: t.id, v: pickVariant(t, r) };
+    // asi každé čtvrté zadání je „oprav chybu“ v hotovém kódu
+    if (r() < 0.25 && mutate(buildSolution(t, params(t, it.v), st.mode).code, 0)) { it.kind = 'fix'; it.m = (r() * 1e6) | 0; }
+    out.push(it);
   }
+  store.set('recent', out.map(x => x.id).concat(recent).slice(0, 40));
   out.sort((a, b) => byId(a.id).d - byId(b.id).d);
   st.set = out; store.set('set', out); store.set('setMode', st.mode);
   st.tab = 'set'; render(true);
@@ -101,7 +106,51 @@ function hl(code) {
 }
 
 // ---------- vykreslení ----------
-function card(item, i, lib) {
+// ---------- „Oprav chybu“: do správného řešení se vloží jedna chyba ----------
+const MUT = [
+  [/ <= /, ' < ', 'Zkontroluj hranice v podmínkách (< vs. <=).'], [/ < /, ' <= ', 'Zkontroluj hranice v podmínkách (< vs. <=).'],
+  [/ >= /, ' > ', 'Zkontroluj porovnání (> vs. >=).'], [/ > /, ' >= ', 'Zkontroluj porovnání (> vs. >=).'],
+  [/ == /, ' != ', 'Podívej se na porovnání rovnosti.'], [/ != /, ' == ', 'Podívej se na porovnání rovnosti.'],
+  [/ && /, ' || ', 'Zkontroluj logické operátory.'], [/ \|\| /, ' && ', 'Zkontroluj logické operátory.'],
+  [/ \+= /, ' -= ', 'Zkontroluj, jak se mění proměnná v cyklu.'], [/\+\+\)/, '--)', 'Zkontroluj krok cyklu.'],
+  [/ = 0;/, ' = 1;', 'Zkontroluj počáteční hodnoty proměnných.'], [/ \* /, ' + ', 'Zkontroluj výpočet.'],
+];
+function mutate(code, seed) {
+  const lines = code.split('\n'), cands = [];
+  lines.forEach((l, i) => {
+    if (/^\s*(\/\/|using |class |public partial|namespace)/.test(l)) return;
+    const masked = l.replace(/\$?"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)'/g, m => ' '.repeat(m.length));
+    MUT.forEach(([re, to, hint]) => { const m = masked.match(re); if (m) cands.push({ i, at: m.index, len: m[0].length, to, hint }); });
+  });
+  if (!cands.length) return null;
+  const c = cands[seed % cands.length], orig = lines[c.i];
+  lines[c.i] = orig.slice(0, c.at) + c.to + orig.slice(c.at + c.len);
+  return { code: lines.join('\n'), line: c.i, orig, bad: lines[c.i], hint: c.hint };
+}
+const CHAL = [
+  [/for \(/, 'přepiš řešení tak, aby místo cyklu for používalo while.'],
+  [/else if[\s\S]*else if/, 'přepiš řetěz if – else if na switch (nebo switch výraz).'],
+  [/Convert\.To(Int32|Double)\(Console/, 'ošetři neplatný vstup pomocí TryParse, ať program nespadne.'],
+  [/int\[\] \w+ = \{/, 'nenech data napevno v poli – načti je od uživatele.'],
+  [/^(?![\s\S]*static )[\s\S]{450,}/, 'rozděl řešení aspoň do dvou vlastních metod.'],
+  [/Console\.ReadLine/, 'na konci se zeptej „Znovu? (a/n)“ a celý program opakuj v cyklu.'],
+  [/Math\.(Pow|Max|Min|Abs)/, 'zvládni to bez třídy Math – vlastním výpočtem.'],
+  [/\.Sort\(|OrderBy/, 'seřaď data vlastním algoritmem (třeba bubble sort) místo vestavěné metody.'],
+  [/List</, 'zkus to vyřešit bez Listu, jen s polem.'],
+  [/:F2/, 'přidej do výpisu jednotky a zarovnej čísla do sloupců ({x,10:F2}).'],
+  [/while \(/, 'zkus to vyřešit cyklem for nebo do-while.'],
+  [/string\.Join/, 'vypiš výsledek vlastním cyklem místo string.Join.'],
+];
+function challengeFor(t, p, v) {
+  if (t.isWin) return '';
+  const code = buildSolution(t, p, 'top').code;
+  let ok = CHAL.filter(([re]) => re.test(code));
+  if (!ok.length && /Console\.WriteLine/.test(code)) ok = [[0, 'výsledky vypiš barevně (Console.ForegroundColor) a hezky zarovnané.']];
+  return ok.length ? ok[hashStr(t.id + v) % ok.length][1] : '';
+}
+
+function card(item, i, lib, si = i) {
+  if (item.kind === 'fix') return fixCard(item, i, si);
   const t = byId(item.id); if (!t) return '';
   const p = params(t, item.v);
   const cats = catsOf(t, p);
@@ -111,12 +160,13 @@ function card(item, i, lib) {
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
   const conv = st.mode === 'win' && !t.isWin;
-  const key = `${lib ? 'l' : 's'}${i}`;
+  const key = `${lib ? 'l' : 's'}${si}`;
   return `<article class="task" tabindex="0" title="Klikni pro detail" data-key="${key}" data-id="${t.id}" data-v="${item.v}">
   <div class="th"><h3>${lib ? '' : (i + 1) + '. '}${esc(val(t.t, p))}</h3><span class="num" title="Šablona a číslo varianty">#${item.v + 1}</span></div>
   <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${combo}${tags}</div>
   <p class="z">${val(t.z, p)}</p>
   ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
+  ${(() => { const c = lib ? '' : challengeFor(t, p, item.v); return c ? `<p class="chal"><b>Výzva navíc:</b> ${esc(c)}</p>` : ''; })()}
   ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
   <div class="acts">
     <button class="btn sm" data-act="alg" aria-expanded="false">Algoritmus</button>
@@ -130,6 +180,27 @@ function card(item, i, lib) {
 </article>`;
 }
 
+
+function fixCard(item, i, si) {
+  const t = byId(item.id); if (!t) return '';
+  const p = params(t, item.v), mu = mutate(buildSolution(t, p, st.mode).code, item.m);
+  if (!mu) return card({ id: item.id, v: item.v }, i, false, si);
+  const key = 's' + si;
+  return `<article class="task" data-kind="fix" data-key="${key}" data-id="${t.id}" data-v="${item.v}" data-m="${item.m}">
+  <div class="th"><h3>${i + 1}. Oprav chybu: ${esc(val(t.t, p))}</h3><span class="num">#${item.v + 1}</span></div>
+  <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span><span class="pill fix">Oprav kód</span></div>
+  <p class="z"><b>Program má řešit:</b> ${val(t.z, p)}</p>
+  <p class="z">Kód se přeloží, ale v jednom řádku je chyba, takže nedělá, co má. Najdi ji, oprav a vysvětli, co by se stalo.</p>
+  <div class="codebox"><div class="cbar"><span>${st.mode === 'win' ? 'Form1.cs' : 'Program.cs'} (s chybou)</span><button data-act="copyfix">Kopírovat</button></div><pre><code>${hl(mu.code)}</code></pre></div>
+  <p class="fixhint" data-panel="fh" hidden></p>
+  <div class="acts" style="margin-top:10px">
+    <button class="btn sm" data-act="fhint">Nápověda</button>
+    <button class="btn sm" data-act="fshow">Ukázat chybu</button>
+    <button class="btn sm" data-act="re">Jiná chyba</button>
+    <label class="done-l"><input type="checkbox" data-act="done" ${st.done.has(t.id) ? 'checked' : ''}>Hotovo</label>
+  </div>
+</article>`;
+}
 
 function solHtml(t, p) {
   const sol = buildSolution(t, p, st.mode);
@@ -186,7 +257,7 @@ function render(fresh) {
   if (st.tab === 'set') {
     const ok = st.set.filter(it => { const t = byId(it.id); return t && pool.includes(t) && !st.done.has(t.id); });
     if (!ok.length) { list.innerHTML = `<div class="empty">Klikni na <b>Vygenerovat sadu</b> a dostaneš ${$('#count').value} zadání podle výběru vlevo.</div>`; return; }
-    list.innerHTML = ok.map((it, i) => card(it, i, false)).join('');
+    list.innerHTML = ok.map((it, i) => card(it, i, false, st.set.indexOf(it))).join('');
   } else {
     const q = st.q.trim().toLowerCase();
     const items = pool.filter(t => !st.done.has(t.id)).sort((a, b) => a.d - b.d || score(b) - score(a))
@@ -329,6 +400,16 @@ async function handleAct(btn, root, inDetail) {
     if (open && !panel.innerHTML) panel.innerHTML = act === 'alg' ? algHtml(t, p) : solHtml(t, p);
     panel.hidden = !open; btn.setAttribute('aria-expanded', open);
     if (inDetail && act === 'sol') btn.textContent = open ? 'Skrýt řešení' : 'Zobrazit řešení';
+  } else if (act === 'fhint' || act === 'fshow' || act === 'copyfix') {
+    const mu = mutate(buildSolution(t, p, st.mode).code, +root.dataset.m);
+    if (act === 'copyfix') { copyText(mu.code, btn, 'Kopírovat'); return; }
+    const el = root.querySelector('[data-panel="fh"]'); el.hidden = false;
+    el.innerHTML = act === 'fhint' ? '<b>Nápověda:</b> ' + esc(mu.hint) : `<b>Chyba je na řádku ${mu.line + 1}:</b><br><code>${esc(mu.bad.trim())}</code><br><b>Správně:</b><br><code>${esc(mu.orig.trim())}</code>`;
+    if (act === 'fshow') root.querySelectorAll('.codebox code')[0].innerHTML = hl(mu.code).split('\n').map((l, i) => i === mu.line ? `<span class="bad-line">${l}</span>` : l).join('\n');
+  } else if (act === 're' && root.dataset.kind === 'fix') {
+    const item = { id: t.id, v: pickVariant(t, Math.random), kind: 'fix', m: (Math.random() * 1e6) | 0 };
+    st.set[+key.slice(1)] = item; store.set('set', st.set);
+    const tmp = document.createElement('div'); tmp.innerHTML = card(item, +key.slice(1), false); const el = tmp.firstElementChild; el.classList.add('fresh'); root.replaceWith(el);
   } else if (act === 're') {
     const nv = pickVariant(t, Math.random);
     if (key && key[0] === 's') { st.set[+key.slice(1)] = { id: t.id, v: nv }; store.set('set', st.set); }
@@ -360,6 +441,7 @@ $('#list').addEventListener('click', e => {
   if (btn) { if (btn.tagName !== 'INPUT') handleAct(btn, art, false); return; }
   if (e.target.closest('a, label, .panel, input')) return;
   if (getSelection().toString()) return;
+  if (art.dataset.kind === 'fix') return;
   openDetail(art.dataset.id, +art.dataset.v, art.dataset.key);
 });
 $('#list').addEventListener('change', e => { if (e.target.dataset.act === 'done') setDone(e.target.closest('.task'), e.target.checked); });

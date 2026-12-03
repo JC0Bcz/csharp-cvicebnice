@@ -28,6 +28,20 @@ function instQ(src) {
   if (q.t === 'mat') q.right = rnd.shuffle(q.pairs.map((_, i) => i));
   return q;
 }
+// méně viděné a pokažené otázky dostanou přednost, typy se střídají
+function thOrder(pool) {
+  const seen = store.get('thseen', {});
+  const w = q => Math.random() * (TH.wrong.has(q.key) ? 3 : 1) * (q.t === 'gen' ? 1.5 : 1) / (1 + (seen[q.key] || 0));
+  const sorted = pool.map(q => [w(q), q]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  const typeOf = q => q.t === 'gen' ? 'gen' : q.code && q.t === 'abc' ? 'code' : q.t;
+  const out = [];
+  while (sorted.length) {
+    const last = out.length ? typeOf(out[out.length - 1]) : null;
+    const i = sorted.findIndex(q => typeOf(q) !== last);
+    out.push(sorted.splice(i < 0 ? 0 : i, 1)[0]);
+  }
+  return out;
+}
 function thPool() {
   if (TH.mode === 'fix') return QS.filter(q => TH.wrong.has(q.key));
   return QS.filter(q => TH.sel.has(q.c));
@@ -107,7 +121,7 @@ function renderTheory() {
 }
 function startRun() {
   const pool = thPool(); if (!pool.length) return;
-  const order = makeRng((Math.random() * 1e9) | 0).shuffle(pool);
+  const order = thOrder(pool);
   TH.run = { mode: TH.mode, queue: order, idx: 0, total: TH.mode === 'round' ? Math.min(10, pool.length) : TH.mode === 'fix' ? pool.length : Infinity, correct: 0, answered: 0, combo: 0, xp: 0, mistakes: [], q: instQ(order[0]), state: {}, checked: false, ends: TH.mode === 'rush' ? Date.now() + 60000 : 0 };
   if (TH.mode === 'rush') TH.run.timer = setInterval(tickRush, 200);
   renderQ();
@@ -121,10 +135,10 @@ function tickRush() {
 function nextQ() {
   const r = TH.run; r.idx++;
   if (r.idx >= r.total) return finishRun();
-  if (r.idx >= r.queue.length) { r.queue = r.queue.concat(makeRng((Math.random() * 1e9) | 0).shuffle(thPool())); }
+  if (r.idx >= r.queue.length) { r.queue = r.queue.concat(thOrder(thPool())); }
   r.q = instQ(r.queue[r.idx]); r.state = {}; r.checked = false; renderQ();
 }
-function codeBlock(code) { return code ? `<div class="codebox"><pre><code>${hl(code)}</code></pre></div>` : ''; }
+function codeBlock(code) { return code ? `<div class="codebox"><pre><code>${hl(code).replace(/___/g, '<mark class="blank">___</mark>')}</code></pre></div>` : ''; }
 function renderQ() {
   const r = TH.run, q = r.q, s = r.state;
   const prog = r.mode === 'rush' ? `<div class="thtime" style="--p:100%"><i></i><b id="thTime">60 s</b></div>` : `<div class="thdots">${Array.from({ length: r.total }, (_, i) => `<i class="${i < r.idx ? (r.mistakes.some(m => m.i === i) ? 'bad' : 'ok') : i === r.idx ? 'cur' : ''}"></i>`).join('')}</div>`;
@@ -168,6 +182,7 @@ function checkQ() {
   else if (q.t === 'ord') ok = s.order.every((v, i) => v === i);
   else ok = q.pairs.every((p, i) => s.pairs[i] !== undefined && q.pairs[s.pairs[i]][1] === p[1]);
   s.ok = ok; r.checked = true; r.answered++;
+  const seen = store.get('thseen', {}); seen[q.key] = (seen[q.key] || 0) + 1; store.set('thseen', seen);
   TH.stats.answered++;
   if (ok) {
     r.correct++; r.combo++; TH.stats.correct++;

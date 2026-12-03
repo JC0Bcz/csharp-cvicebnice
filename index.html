@@ -269,6 +269,11 @@ body.theory{--vio:#16a34a;--vio2:light-dark(#e6f6eb,#10291a);--vioink:light-dark
 ul.miss{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
 ul.miss li{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px}
 ul.miss span{color:var(--mute)}
+mark.blank{background:#facc15;color:#1a1a1a;border-radius:2px;padding:0 2px}
+.chal{font-size:14px;margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--mid);background:light-dark(#fff7e6,#2a2010);border-radius:0 3px 3px 0}
+.pill.fix{background:light-dark(#ffe8de,#3a1a10);color:var(--hard);border-color:transparent}
+.fixhint{font-size:14px;margin:10px 0 0}
+.codebox .bad-line{background:rgb(239 68 68 / .28);display:inline-block;width:100%}
 /* vlastní select */
 .dd{position:relative}
 .dd-b{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px;text-align:left;cursor:pointer}
@@ -3908,6 +3913,130 @@ abc('delegati', 'Proč se událost vyvolává zápisem Udalost?.Invoke(...)?', [
 abc('linq', 'Co vrátí First(), když je kolekce prázdná?', ['null', 'vyhodí InvalidOperationException', '0', 'prázdný řetězec'], 1, 'FirstOrDefault() vrátí výchozí hodnotu.');
 tf('linq', 'Where nezmění původní kolekci, vrací novou sekvenci.', true, 'LINQ dotazy původní data nemění.');
 
+// ===================== TEORIE 3: náhodně generované programy a doplňování kódu =====================
+// Každý generátor vytvoří pokaždé jiný program – otázky se tak neopakují.
+const fill = (c, code, o, a, e) => abc(c, 'Doplň chybějící část kódu (___).', o, a, e, code);
+
+// ---------- generované programy ----------
+gen('cykly', r => {
+  const a = r.int(0, 3), b = r.int(6, 14), s = r.int(1, 3), k = r.pick([0, 2, 3]), cnt = r.int(0, 1);
+  let res = 0; for (let i = a; i <= b; i += s) if (!k || i % k === 0) res += cnt ? 1 : i;
+  return { t: 'wr', q: 'Co vypíše program?', code: `int s = 0;\nfor (int i = ${a}; i <= ${b}; i += ${s})\n{\n${k ? `    if (i % ${k} == 0)\n        ` : '    '}${cnt ? 's++;' : 's += i;'}\n}\nConsole.WriteLine(s);`, a: [String(res)], e: `i projde hodnoty ${(() => { const x = []; for (let i = a; i <= b; i += s) x.push(i); return x.join(', '); })()}${k ? `, započítají se jen dělitelné ${k}` : ''}.` };
+});
+gen('cykly', r => {
+  const n = r.int(100, 99999), m = r.int(0, 2);
+  const d = String(n).split('').map(Number);
+  const res = [d.length, d.reduce((x, y) => x + y, 0), Number(String(n).split('').reverse().join(''))][m];
+  const body = ['    pocet++;', '    pocet += n % 10;', '    pocet = pocet * 10 + n % 10;'][m];
+  return { t: 'wr', q: 'Co vypíše program?', code: `int n = ${n};\nint pocet = 0;\nwhile (n > 0)\n{\n${body}\n    n /= 10;\n}\nConsole.WriteLine(pocet);`, a: [String(res)], e: ['Cyklus počítá cifry: n se pokaždé vydělí 10.', 'n % 10 je poslední cifra – sčítá se ciferný součet.', 'Číslo se skládá pozpátku.'][m] };
+});
+gen('cykly', r => {
+  const n = r.int(3, 6), m = r.int(0, 1);
+  let c = 0; for (let i = 0; i < n; i++) for (let j = 0; j < (m ? i : n); j++) c++;
+  return { t: 'wr', q: 'Kolikrát se provede c++?', code: `int c = 0;\nfor (int i = 0; i < ${n}; i++)\n    for (int j = 0; j < ${m ? 'i' : n}; j++)\n        c++;`, a: [String(c)], e: m ? `Vnitřní cyklus běží 0, 1, …, ${n - 1}× → součet ${c}.` : `${n} · ${n} = ${c}.` };
+});
+gen('podminky', r => {
+  const x = r.int(1, 12), y = r.int(1, 12);
+  const out = x > y ? (x % 2 === 0 ? 'A' : 'B') : x === y ? 'C' : 'D';
+  return { t: 'abc', q: 'Co vypíše program?', code: `int x = ${x}, y = ${y};\nif (x > y)\n{\n    if (x % 2 == 0)\n        Console.WriteLine("A");\n    else\n        Console.WriteLine("B");\n}\nelse if (x == y)\n    Console.WriteLine("C");\nelse\n    Console.WriteLine("D");`, o: ['A', 'B', 'C', 'D'], ans: out, e: `x = ${x}, y = ${y}: ${x > y ? `x > y a x je ${x % 2 ? 'liché' : 'sudé'}` : x === y ? 'x == y' : 'x < y'} → ${out}.` };
+});
+gen('podminky', r => {
+  const t = r.int(-10, 35);
+  const out = t < 0 ? 'mrzne' : t < 15 ? 'zima' : t < 25 ? 'příjemně' : 'horko';
+  return { t: 'abc', q: 'Co vypíše program?', code: `int t = ${t};\nstring s = t switch\n{\n    < 0 => "mrzne",\n    < 15 => "zima",\n    < 25 => "příjemně",\n    _ => "horko"\n};\nConsole.WriteLine(s);`, o: ['mrzne', 'zima', 'příjemně', 'horko'], ans: out, e: 'Switch výraz zkouší větve shora a vezme první, která platí.' };
+});
+gen('operatory', r => {
+  const a = r.int(5, 30), b = r.int(2, 6), c = r.int(2, 5), m = r.int(0, 3);
+  const T = Math.trunc;
+  const ex = [[`${a} / ${b} * ${c}`, T(a / b) * c], [`${a} % ${b} + ${c} * 2`, a % b + c * 2], [`(${a} + ${c}) / ${b}`, T((a + c) / b)], [`${a} - ${a} / ${b} * ${b}`, a - T(a / b) * b]][m];
+  return { t: 'wr', q: 'Jakou hodnotu má výraz (všechno int)?', code: ex[0], a: [String(ex[1])], e: 'Celočíselné dělení ořezává, * / % mají přednost před + −, stejné priority se počítají zleva.' };
+});
+gen('operatory', r => {
+  const x = r.int(1, 9), m = r.int(0, 2);
+  const code = [`int x = ${x};\nint y = ++x * 2;`, `int x = ${x};\nint y = x-- + x;`, `int x = ${x};\nx += x++;`][m];
+  const res = [[x + 1, (x + 1) * 2], [x - 1, x + (x - 1)], [x + x, null]][m];
+  const q = m === 2 ? 'Jakou hodnotu má x?' : 'Jaké jsou hodnoty x a y? (napiš „x y“)';
+  const ans = m === 2 ? String(res[0]) : `${res[0]} ${res[1]}`;
+  return { t: 'wr', q, code, a: [ans], e: ['++x nejdřív zvýší, pak použije novou hodnotu.', 'x-- použije starou hodnotu a pak sníží; druhé x už je menší.', 'x += x++ → x = x + x; zvýšení z x++ se přepíše přiřazením.'][m] };
+});
+gen('retezce', r => {
+  const w = r.pick(['programovani', 'klavesnice', 'pardubice', 'monitor', 'algoritmus', 'kompilator', 'promenna']);
+  const m = r.int(0, 3), i = r.int(1, 4);
+  const ch = r.pick(w.split('').filter(c => w.indexOf(c) > 0));
+  const q = [[`s.Substring(${i}).ToUpper()`, w.slice(i).toUpperCase()], [`s.Replace('${ch}', '*')`, w.split(ch).join('*')], [`s.IndexOf('${ch}')`, String(w.indexOf(ch))], [`s.Length - s.LastIndexOf('${ch}')`, String(w.length - w.lastIndexOf(ch))]][m];
+  return { t: 'wr', q: 'Co vypíše program?', code: `string s = "${w}";\nConsole.WriteLine(${q[0]});`, a: [q[1]], e: ['Substring(i) vezme vše od indexu i, ToUpper převede na velká.', 'Replace nahradí všechny výskyty znaku.', 'IndexOf vrátí index prvního výskytu (od 0).', 'LastIndexOf vrátí index posledního výskytu.'][m] };
+});
+gen('retezce', r => {
+  const w = r.pick(['abrakadabra', 'pardubice', 'banana', 'kokos', 'mississippi', 'jelenovi pivo nelej']);
+  const ch = r.pick([...new Set(w.replace(/ /g, '').split(''))]);
+  return { t: 'wr', q: 'Co vypíše program?', code: `string s = "${w}";\nint n = 0;\nforeach (char c in s)\n{\n    if (c == '${ch}')\n        n++;\n}\nConsole.WriteLine(n);`, a: [String(w.split(ch).length - 1)], e: `Počítá se, kolikrát je v textu znak '${ch}'.` };
+});
+gen('kolekce', r => {
+  let l = r.arr(3, 1, 9); const code = [`List<int> l = new List<int> { ${l.join(', ')} };`];
+  for (let k = 0; k < 3; k++) {
+    const op = l.length <= 1 ? 0 : r.int(0, 3), x = r.int(10, 30);
+    if (op === 0) { l.push(x); code.push(`l.Add(${x});`); }
+    else if (op === 1) { l.unshift(x); code.push(`l.Insert(0, ${x});`); }
+    else if (op === 2 && l.length > 1) { const i = r.int(0, l.length - 1); l.splice(i, 1); code.push(`l.RemoveAt(${i});`); }
+    else { const v = r.pick(l); l.splice(l.indexOf(v), 1); code.push(`l.Remove(${v});`); }
+  }
+  code.push('Console.WriteLine(string.Join(", ", l));');
+  return { t: 'wr', q: 'Co vypíše program? (odděl čárkou a mezerou)', code: code.join('\n'), a: [l.join(', ')], e: 'Add přidá na konec, Insert(0, x) na začátek, RemoveAt podle indexu, Remove první výskyt hodnoty.' };
+});
+gen('pole', r => {
+  const a = r.arr(5, 1, 9), m = r.int(0, 2), b = a.slice();
+  const loop = ['a[i] = a[i] * 2 - i;', 'a[i] += a[i - 1];', 'a[i] = a[a.Length - 1 - i];'][m];
+  const start = m === 1 ? 1 : 0;
+  for (let i = start; i < b.length; i++) { if (m === 0) b[i] = b[i] * 2 - i; else if (m === 1) b[i] += b[i - 1]; else b[i] = b[b.length - 1 - i]; }
+  return { t: 'wr', q: 'Co vypíše program? (odděl čárkou a mezerou)', code: `int[] a = { ${a.join(', ')} };\nfor (int i = ${start}; i < a.Length; i++)\n    ${loop}\nConsole.WriteLine(string.Join(", ", a));`, a: [b.join(', ')], e: ['Každý prvek se zdvojnásobí a odečte se od něj index.', 'Průběžný součet – každý prvek se přičte k předchozímu (už změněnému).', 'Pozor: v druhé polovině se čtou prvky, které už byly přepsané.'][m] };
+});
+gen('metody', r => {
+  const x = r.int(1, 9), k = r.int(2, 5), rf = r.int(0, 1);
+  return { t: 'wr', q: 'Co vypíše program?', code: `static void Pricti(${rf ? 'ref ' : ''}int a)\n{\n    a += ${k};\n}\n\nint x = ${x};\nPricti(${rf ? 'ref ' : ''}x);\nConsole.WriteLine(x);`, a: [String(rf ? x + k : x)], e: rf ? 'S ref metoda mění původní proměnnou.' : 'Bez ref dostane metoda kopii, x se nezmění.' };
+});
+gen('rekurze', r => {
+  const n = r.int(3, 7), m = r.int(0, 2);
+  const f = [x => { let s = 0; for (let i = 1; i <= x; i++) s += i; return s; }, x => 2 ** x, x => { const a = [0, 1]; for (let i = 2; i <= x; i++) a[i] = a[i - 1] + a[i - 2]; return a[x]; }][m];
+  const code = ['static int F(int n)\n{\n    if (n == 0) return 0;\n    return n + F(n - 1);\n}', 'static int F(int n)\n{\n    if (n == 0) return 1;\n    return 2 * F(n - 1);\n}', 'static int F(int n)\n{\n    if (n < 2) return n;\n    return F(n - 1) + F(n - 2);\n}'][m];
+  return { t: 'wr', q: `Co vrátí F(${n})?`, code, a: [String(f(n))], e: ['Součet 1 + 2 + … + n.', 'Mocnina dvojky 2ⁿ.', 'Fibonacciho číslo.'][m] };
+});
+gen('vstup', r => {
+  const a = r.int(10, 99), b = r.pick([3, 7, 9, 11]), d = r.int(1, 3);
+  return { t: 'wr', q: 'Co vypíše program? (česká kultura – desetinná čárka)', code: `int a = ${a}, b = ${b};\nConsole.WriteLine($"{(double)a / b:F${d}}");`, a: [(a / b).toFixed(d).replace('.', ',')], e: `(double) zajistí desetinné dělení, F${d} zaokrouhlí na ${d} místa.` };
+});
+gen('linq', r => {
+  const a = r.arr(6, 1, 20), m = r.int(0, 2);
+  const q = [['a.Where(x => x > 10).Count()', String(a.filter(x => x > 10).length)], ['a.OrderBy(x => x).First()', String(Math.min(...a))], ['a.Select(x => x % 3).Max()', String(Math.max(...a.map(x => x % 3)))]][m];
+  return { t: 'wr', q: 'Co vypíše program?', code: `int[] a = { ${a.join(', ')} };\nConsole.WriteLine(${q[0]});`, a: [q[1]], e: 'Postupně: filtr/převod, pak agregace.' };
+});
+gen('struct', r => {
+  const v = r.int(0, 3), names = ['Pondeli', 'Utery', 'Streda', 'Ctvrtek', 'Patek'];
+  return { t: 'wr', q: 'Co vypíše program?', code: `enum Den { ${names.join(', ')} }\n\nDen d = (Den)${v};\nd++;\nConsole.WriteLine(d);`, a: [names[v + 1]], e: `(Den)${v} je ${names[v]}, ++ posune na další člen.` };
+});
+
+// ---------- doplň kód ----------
+fill('cykly', 'int[] a = { 3, 5, 7 };\nfor (int i = 0; i ___ a.Length; i++)\n    Console.WriteLine(a[i]);', ['<', '<=', '>', '!='], 0, 'Poslední index je Length − 1, proto i < a.Length.');
+fill('cykly', 'int x;\ndo\n{\n    x = Convert.ToInt32(Console.ReadLine());\n} ___ (x != 0);', ['while', 'until', 'for', 'if'], 0, 'do { … } while (podmínka);');
+fill('cykly', 'foreach (int x ___ cisla)\n    Console.WriteLine(x);', ['in', 'of', ':', 'from'], 0, 'foreach (typ prvek in kolekce)');
+fill('cykly', 'while (n > 0)\n{\n    soucet += n % 10;\n    n ___ 10;\n}', ['/=', '%=', '-=', '*='], 0, 'n /= 10 odstraní poslední cifru.');
+fill('vstup', 'Console.Write("Zadej věk: ");\nint vek = ___(Console.ReadLine());', ['Convert.ToInt32', 'Console.Read', '(int)', 'string.ToInt'], 0, 'Text z ReadLine se převede Convert.ToInt32 (nebo int.Parse).');
+fill('vstup', 'Console.___("Bez odřádkování");', ['Write', 'WriteLine', 'Print', 'Out'], 0, 'Write neodřádkuje, WriteLine ano.');
+fill('operatory', 'bool sude = n ___ 2 == 0;', ['%', '/', '*', '&'], 0, 'Zbytek po dělení 2 je 0 → sudé.');
+fill('podminky', 'switch (den)\n{\n    case 6:\n        Console.WriteLine("sobota");\n        ___;\n    default:\n        Console.WriteLine("jiný den");\n        break;\n}', ['break', 'continue', 'stop', 'end'], 0, 'Každý neprázdný case musí skončit break (nebo return/throw).');
+fill('metody', 'static ___ Soucet(int a, int b)\n{\n    return a + b;\n}', ['int', 'void', 'return', 'static'], 0, 'Metoda vrací součet, návratový typ je int.');
+fill('rekurze', 'static long Faktorial(int n)\n{\n    if (n <= 1) return 1;\n    return n * Faktorial(___);\n}', ['n - 1', 'n', 'n + 1', '0'], 0, 'Rekurzivní volání se musí blížit k ukončovací podmínce.');
+fill('retezce', 'string[] slova = veta.___(\' \');', ['Split', 'Join', 'Substring', 'Trim'], 0, 'Split rozdělí text podle znaku na pole.');
+fill('kolekce', 'List<string> jmena = ___ List<string>();', ['new', 'create', 'List', 'init'], 0, 'Objekt se vytváří operátorem new.');
+fill('kolekce', 'if (slovnik.___("Jakub"))\n    Console.WriteLine(slovnik["Jakub"]);', ['ContainsKey', 'Contains', 'Exists', 'Has'], 0, 'U Dictionary se klíč ověřuje ContainsKey.');
+fill('vyjimky', 'try\n{\n    int x = int.Parse(text);\n}\n___ (FormatException)\n{\n    Console.WriteLine("To není číslo.");\n}', ['catch', 'except', 'finally', 'error'], 0, 'try – catch – finally.');
+fill('dedicnost', 'class Pes ___ Zvire\n{\n}', [':', 'extends', 'inherits', '->'], 0, 'V C# se dědí dvojtečkou.');
+fill('dedicnost', 'class Zvire\n{\n    public ___ string Zvuk() { return "..."; }\n}\nclass Pes : Zvire\n{\n    public override string Zvuk() { return "Haf"; }\n}', ['virtual', 'override', 'static', 'abstract'], 0, 'Metoda, kterou potomek přepisuje, musí být v předkovi virtual (nebo abstract).');
+fill('rozhrani', 'abstract class Tvar\n{\n    public ___ double Obsah();\n}', ['abstract', 'virtual', 'override', 'static'], 0, 'Metoda bez těla v abstraktní třídě je abstract.');
+fill('nullable', 'int? body = null;\nint vysledek = body ___ 0;', ['??', '?.', '||', '?:'], 0, '?? vrátí 0, když je body null.');
+fill('linq', 'var suda = cisla.Where(x => x ___ 2 == 0);', ['%', '/', '==', '=>'], 0, 'Lambda vrací true pro sudá čísla.');
+fill('tridy', 'class Hrac\n{\n    public string Jmeno { get; ___ set; }\n}', ['private', 'public', 'static', 'readonly'], 0, 'private set: zvenku jen čtení, zapisuje třída.');
+fill('soubory', '___ (StreamWriter w = new StreamWriter("a.txt"))\n{\n    w.WriteLine("Ahoj");\n}', ['using', 'try', 'with', 'open'], 0, 'using zajistí zavření souboru (Dispose).');
+
 // ===== Vývojový diagram podle učebnice (ISO 5807): ovál, obdélník, kosodélník, kosočtverec, šipky =====
 // Cyklus = podmínka (kosočtverec) + šipka zpět. Podmínka má výstupy Ano / Ne.
 const FL = { gap: 24, lh: 15, cw: 6.7, pad: 12 };
@@ -4141,19 +4270,24 @@ function generate() {
   const r = Math.random;
   // váha: úlohy, které kombinují víc vybraných kategorií, dostanou přednost
   let bag = pool.slice();
+  const recent = store.get('recent', []);
   const out = [];
   const diffs = [...st.diff].sort();
   while (out.length < want && pool.length) {
     if (!bag.length) bag = pool.slice();
     const d = diffs[out.length % diffs.length];
     let cand = bag.filter(t => t.d === d); if (!cand.length) cand = bag;
-    const weights = cand.map(t => 1 + score(t) * score(t));
+    const weights = cand.map(t => (1 + score(t) * score(t)) * (recent.includes(t.id) ? 0.15 : 1));
     let x = r() * weights.reduce((a, b) => a + b, 0), k = 0;
     while (x > weights[k]) { x -= weights[k]; k++; }
     const t = cand[Math.min(k, cand.length - 1)];
     bag.splice(bag.indexOf(t), 1);
-    out.push({ id: t.id, v: pickVariant(t, r) });
+    const it = { id: t.id, v: pickVariant(t, r) };
+    // asi každé čtvrté zadání je „oprav chybu“ v hotovém kódu
+    if (r() < 0.25 && mutate(buildSolution(t, params(t, it.v), st.mode).code, 0)) { it.kind = 'fix'; it.m = (r() * 1e6) | 0; }
+    out.push(it);
   }
+  store.set('recent', out.map(x => x.id).concat(recent).slice(0, 40));
   out.sort((a, b) => byId(a.id).d - byId(b.id).d);
   st.set = out; store.set('set', out); store.set('setMode', st.mode);
   st.tab = 'set'; render(true);
@@ -4174,7 +4308,51 @@ function hl(code) {
 }
 
 // ---------- vykreslení ----------
-function card(item, i, lib) {
+// ---------- „Oprav chybu“: do správného řešení se vloží jedna chyba ----------
+const MUT = [
+  [/ <= /, ' < ', 'Zkontroluj hranice v podmínkách (< vs. <=).'], [/ < /, ' <= ', 'Zkontroluj hranice v podmínkách (< vs. <=).'],
+  [/ >= /, ' > ', 'Zkontroluj porovnání (> vs. >=).'], [/ > /, ' >= ', 'Zkontroluj porovnání (> vs. >=).'],
+  [/ == /, ' != ', 'Podívej se na porovnání rovnosti.'], [/ != /, ' == ', 'Podívej se na porovnání rovnosti.'],
+  [/ && /, ' || ', 'Zkontroluj logické operátory.'], [/ \|\| /, ' && ', 'Zkontroluj logické operátory.'],
+  [/ \+= /, ' -= ', 'Zkontroluj, jak se mění proměnná v cyklu.'], [/\+\+\)/, '--)', 'Zkontroluj krok cyklu.'],
+  [/ = 0;/, ' = 1;', 'Zkontroluj počáteční hodnoty proměnných.'], [/ \* /, ' + ', 'Zkontroluj výpočet.'],
+];
+function mutate(code, seed) {
+  const lines = code.split('\n'), cands = [];
+  lines.forEach((l, i) => {
+    if (/^\s*(\/\/|using |class |public partial|namespace)/.test(l)) return;
+    const masked = l.replace(/\$?"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)'/g, m => ' '.repeat(m.length));
+    MUT.forEach(([re, to, hint]) => { const m = masked.match(re); if (m) cands.push({ i, at: m.index, len: m[0].length, to, hint }); });
+  });
+  if (!cands.length) return null;
+  const c = cands[seed % cands.length], orig = lines[c.i];
+  lines[c.i] = orig.slice(0, c.at) + c.to + orig.slice(c.at + c.len);
+  return { code: lines.join('\n'), line: c.i, orig, bad: lines[c.i], hint: c.hint };
+}
+const CHAL = [
+  [/for \(/, 'přepiš řešení tak, aby místo cyklu for používalo while.'],
+  [/else if[\s\S]*else if/, 'přepiš řetěz if – else if na switch (nebo switch výraz).'],
+  [/Convert\.To(Int32|Double)\(Console/, 'ošetři neplatný vstup pomocí TryParse, ať program nespadne.'],
+  [/int\[\] \w+ = \{/, 'nenech data napevno v poli – načti je od uživatele.'],
+  [/^(?![\s\S]*static )[\s\S]{450,}/, 'rozděl řešení aspoň do dvou vlastních metod.'],
+  [/Console\.ReadLine/, 'na konci se zeptej „Znovu? (a/n)“ a celý program opakuj v cyklu.'],
+  [/Math\.(Pow|Max|Min|Abs)/, 'zvládni to bez třídy Math – vlastním výpočtem.'],
+  [/\.Sort\(|OrderBy/, 'seřaď data vlastním algoritmem (třeba bubble sort) místo vestavěné metody.'],
+  [/List</, 'zkus to vyřešit bez Listu, jen s polem.'],
+  [/:F2/, 'přidej do výpisu jednotky a zarovnej čísla do sloupců ({x,10:F2}).'],
+  [/while \(/, 'zkus to vyřešit cyklem for nebo do-while.'],
+  [/string\.Join/, 'vypiš výsledek vlastním cyklem místo string.Join.'],
+];
+function challengeFor(t, p, v) {
+  if (t.isWin) return '';
+  const code = buildSolution(t, p, 'top').code;
+  let ok = CHAL.filter(([re]) => re.test(code));
+  if (!ok.length && /Console\.WriteLine/.test(code)) ok = [[0, 'výsledky vypiš barevně (Console.ForegroundColor) a hezky zarovnané.']];
+  return ok.length ? ok[hashStr(t.id + v) % ok.length][1] : '';
+}
+
+function card(item, i, lib, si = i) {
+  if (item.kind === 'fix') return fixCard(item, i, si);
   const t = byId(item.id); if (!t) return '';
   const p = params(t, item.v);
   const cats = catsOf(t, p);
@@ -4184,12 +4362,13 @@ function card(item, i, lib) {
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
   const conv = st.mode === 'win' && !t.isWin;
-  const key = `${lib ? 'l' : 's'}${i}`;
+  const key = `${lib ? 'l' : 's'}${si}`;
   return `<article class="task" tabindex="0" title="Klikni pro detail" data-key="${key}" data-id="${t.id}" data-v="${item.v}">
   <div class="th"><h3>${lib ? '' : (i + 1) + '. '}${esc(val(t.t, p))}</h3><span class="num" title="Šablona a číslo varianty">#${item.v + 1}</span></div>
   <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${combo}${tags}</div>
   <p class="z">${val(t.z, p)}</p>
   ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
+  ${(() => { const c = lib ? '' : challengeFor(t, p, item.v); return c ? `<p class="chal"><b>Výzva navíc:</b> ${esc(c)}</p>` : ''; })()}
   ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
   <div class="acts">
     <button class="btn sm" data-act="alg" aria-expanded="false">Algoritmus</button>
@@ -4203,6 +4382,27 @@ function card(item, i, lib) {
 </article>`;
 }
 
+
+function fixCard(item, i, si) {
+  const t = byId(item.id); if (!t) return '';
+  const p = params(t, item.v), mu = mutate(buildSolution(t, p, st.mode).code, item.m);
+  if (!mu) return card({ id: item.id, v: item.v }, i, false, si);
+  const key = 's' + si;
+  return `<article class="task" data-kind="fix" data-key="${key}" data-id="${t.id}" data-v="${item.v}" data-m="${item.m}">
+  <div class="th"><h3>${i + 1}. Oprav chybu: ${esc(val(t.t, p))}</h3><span class="num">#${item.v + 1}</span></div>
+  <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span><span class="pill fix">Oprav kód</span></div>
+  <p class="z"><b>Program má řešit:</b> ${val(t.z, p)}</p>
+  <p class="z">Kód se přeloží, ale v jednom řádku je chyba, takže nedělá, co má. Najdi ji, oprav a vysvětli, co by se stalo.</p>
+  <div class="codebox"><div class="cbar"><span>${st.mode === 'win' ? 'Form1.cs' : 'Program.cs'} (s chybou)</span><button data-act="copyfix">Kopírovat</button></div><pre><code>${hl(mu.code)}</code></pre></div>
+  <p class="fixhint" data-panel="fh" hidden></p>
+  <div class="acts" style="margin-top:10px">
+    <button class="btn sm" data-act="fhint">Nápověda</button>
+    <button class="btn sm" data-act="fshow">Ukázat chybu</button>
+    <button class="btn sm" data-act="re">Jiná chyba</button>
+    <label class="done-l"><input type="checkbox" data-act="done" ${st.done.has(t.id) ? 'checked' : ''}>Hotovo</label>
+  </div>
+</article>`;
+}
 
 function solHtml(t, p) {
   const sol = buildSolution(t, p, st.mode);
@@ -4259,7 +4459,7 @@ function render(fresh) {
   if (st.tab === 'set') {
     const ok = st.set.filter(it => { const t = byId(it.id); return t && pool.includes(t) && !st.done.has(t.id); });
     if (!ok.length) { list.innerHTML = `<div class="empty">Klikni na <b>Vygenerovat sadu</b> a dostaneš ${$('#count').value} zadání podle výběru vlevo.</div>`; return; }
-    list.innerHTML = ok.map((it, i) => card(it, i, false)).join('');
+    list.innerHTML = ok.map((it, i) => card(it, i, false, st.set.indexOf(it))).join('');
   } else {
     const q = st.q.trim().toLowerCase();
     const items = pool.filter(t => !st.done.has(t.id)).sort((a, b) => a.d - b.d || score(b) - score(a))
@@ -4402,6 +4602,16 @@ async function handleAct(btn, root, inDetail) {
     if (open && !panel.innerHTML) panel.innerHTML = act === 'alg' ? algHtml(t, p) : solHtml(t, p);
     panel.hidden = !open; btn.setAttribute('aria-expanded', open);
     if (inDetail && act === 'sol') btn.textContent = open ? 'Skrýt řešení' : 'Zobrazit řešení';
+  } else if (act === 'fhint' || act === 'fshow' || act === 'copyfix') {
+    const mu = mutate(buildSolution(t, p, st.mode).code, +root.dataset.m);
+    if (act === 'copyfix') { copyText(mu.code, btn, 'Kopírovat'); return; }
+    const el = root.querySelector('[data-panel="fh"]'); el.hidden = false;
+    el.innerHTML = act === 'fhint' ? '<b>Nápověda:</b> ' + esc(mu.hint) : `<b>Chyba je na řádku ${mu.line + 1}:</b><br><code>${esc(mu.bad.trim())}</code><br><b>Správně:</b><br><code>${esc(mu.orig.trim())}</code>`;
+    if (act === 'fshow') root.querySelectorAll('.codebox code')[0].innerHTML = hl(mu.code).split('\n').map((l, i) => i === mu.line ? `<span class="bad-line">${l}</span>` : l).join('\n');
+  } else if (act === 're' && root.dataset.kind === 'fix') {
+    const item = { id: t.id, v: pickVariant(t, Math.random), kind: 'fix', m: (Math.random() * 1e6) | 0 };
+    st.set[+key.slice(1)] = item; store.set('set', st.set);
+    const tmp = document.createElement('div'); tmp.innerHTML = card(item, +key.slice(1), false); const el = tmp.firstElementChild; el.classList.add('fresh'); root.replaceWith(el);
   } else if (act === 're') {
     const nv = pickVariant(t, Math.random);
     if (key && key[0] === 's') { st.set[+key.slice(1)] = { id: t.id, v: nv }; store.set('set', st.set); }
@@ -4433,6 +4643,7 @@ $('#list').addEventListener('click', e => {
   if (btn) { if (btn.tagName !== 'INPUT') handleAct(btn, art, false); return; }
   if (e.target.closest('a, label, .panel, input')) return;
   if (getSelection().toString()) return;
+  if (art.dataset.kind === 'fix') return;
   openDetail(art.dataset.id, +art.dataset.v, art.dataset.key);
 });
 $('#list').addEventListener('change', e => { if (e.target.dataset.act === 'done') setDone(e.target.closest('.task'), e.target.checked); });
@@ -4661,6 +4872,20 @@ function instQ(src) {
   if (q.t === 'mat') q.right = rnd.shuffle(q.pairs.map((_, i) => i));
   return q;
 }
+// méně viděné a pokažené otázky dostanou přednost, typy se střídají
+function thOrder(pool) {
+  const seen = store.get('thseen', {});
+  const w = q => Math.random() * (TH.wrong.has(q.key) ? 3 : 1) * (q.t === 'gen' ? 1.5 : 1) / (1 + (seen[q.key] || 0));
+  const sorted = pool.map(q => [w(q), q]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  const typeOf = q => q.t === 'gen' ? 'gen' : q.code && q.t === 'abc' ? 'code' : q.t;
+  const out = [];
+  while (sorted.length) {
+    const last = out.length ? typeOf(out[out.length - 1]) : null;
+    const i = sorted.findIndex(q => typeOf(q) !== last);
+    out.push(sorted.splice(i < 0 ? 0 : i, 1)[0]);
+  }
+  return out;
+}
 function thPool() {
   if (TH.mode === 'fix') return QS.filter(q => TH.wrong.has(q.key));
   return QS.filter(q => TH.sel.has(q.c));
@@ -4740,7 +4965,7 @@ function renderTheory() {
 }
 function startRun() {
   const pool = thPool(); if (!pool.length) return;
-  const order = makeRng((Math.random() * 1e9) | 0).shuffle(pool);
+  const order = thOrder(pool);
   TH.run = { mode: TH.mode, queue: order, idx: 0, total: TH.mode === 'round' ? Math.min(10, pool.length) : TH.mode === 'fix' ? pool.length : Infinity, correct: 0, answered: 0, combo: 0, xp: 0, mistakes: [], q: instQ(order[0]), state: {}, checked: false, ends: TH.mode === 'rush' ? Date.now() + 60000 : 0 };
   if (TH.mode === 'rush') TH.run.timer = setInterval(tickRush, 200);
   renderQ();
@@ -4754,10 +4979,10 @@ function tickRush() {
 function nextQ() {
   const r = TH.run; r.idx++;
   if (r.idx >= r.total) return finishRun();
-  if (r.idx >= r.queue.length) { r.queue = r.queue.concat(makeRng((Math.random() * 1e9) | 0).shuffle(thPool())); }
+  if (r.idx >= r.queue.length) { r.queue = r.queue.concat(thOrder(thPool())); }
   r.q = instQ(r.queue[r.idx]); r.state = {}; r.checked = false; renderQ();
 }
-function codeBlock(code) { return code ? `<div class="codebox"><pre><code>${hl(code)}</code></pre></div>` : ''; }
+function codeBlock(code) { return code ? `<div class="codebox"><pre><code>${hl(code).replace(/___/g, '<mark class="blank">___</mark>')}</code></pre></div>` : ''; }
 function renderQ() {
   const r = TH.run, q = r.q, s = r.state;
   const prog = r.mode === 'rush' ? `<div class="thtime" style="--p:100%"><i></i><b id="thTime">60 s</b></div>` : `<div class="thdots">${Array.from({ length: r.total }, (_, i) => `<i class="${i < r.idx ? (r.mistakes.some(m => m.i === i) ? 'bad' : 'ok') : i === r.idx ? 'cur' : ''}"></i>`).join('')}</div>`;
@@ -4801,6 +5026,7 @@ function checkQ() {
   else if (q.t === 'ord') ok = s.order.every((v, i) => v === i);
   else ok = q.pairs.every((p, i) => s.pairs[i] !== undefined && q.pairs[s.pairs[i]][1] === p[1]);
   s.ok = ok; r.checked = true; r.answered++;
+  const seen = store.get('thseen', {}); seen[q.key] = (seen[q.key] || 0) + 1; store.set('thseen', seen);
   TH.stats.answered++;
   if (ok) {
     r.correct++; r.combo++; TH.stats.correct++;
