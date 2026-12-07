@@ -159,7 +159,8 @@ function card(item, i, lib, si = i) {
   const p = params(t, item.v);
   const cats = catsOf(t, p);
   const sc = score(t);
-  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '');
+  const best = store.get('times', {})[t.id];
+  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '') + (best ? `<span class="pill" title="Tvůj nejlepší čas">⏱ ${fmtTime(best)}</span>` : '');
   const tags = cats.filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('');
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
@@ -353,12 +354,8 @@ const LEGEND = '<p class="legend">' +
   '<span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" class="fs"/></svg>operace</span>' +
   '<span><svg width="26" height="14"><polygon points="6,1 25,1 20,13 1,13" class="fs"/></svg>vstup / výstup</span>' +
   '<span><svg width="26" height="16"><polygon points="13,1 25,8 13,15 1,8" class="fs"/></svg>podmínka (cyklus = podmínka + šipka zpět)</span></p>';
-function algHtml(t, p) {
-  const steps = val(t.a, p).concat(['Konec']);
-  const groups = [];
-  steps.forEach(s => { if (/^\s+/.test(s) && groups.length) groups[groups.length - 1].kids.push(s.trim()); else groups.push({ s, kids: [] }); });
-  return '<ol class="alg">' + groups.map(g => `<li>${esc(g.s)}${g.kids.length ? '<ul>' + g.kids.map(k => `<li>${esc(k)}</li>`).join('') + '</ul>' : ''}</li>`).join('') + '</ol>';
-}
+// kroky i diagram se počítají z kódu řešení (alg.js)
+function algHtml(t, p) { return algStepsHtml(algFor(t, p)); }
 
 // ---------- detail úlohy ----------
 let detailKey = null;
@@ -369,7 +366,7 @@ function openDetail(id, v, key) {
   const ex = t.ex ? val(t.ex, p) : '';
   const cats = catsOf(t, p).filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x)));
   const conv = st.mode === 'win' && !t.isWin;
-  const steps = val(t.a, p).concat(['Konec']);
+  const A = algFor(t, p);
   const d = $('#detail');
   delete d.dataset.proj; delete d.dataset.profile;
   d.dataset.id = id; d.dataset.v = v; d.dataset.key = key || '';
@@ -382,22 +379,63 @@ function openDetail(id, v, key) {
     ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
     <div class="acts">
       <button class="btn sm" data-act="cz">Kopírovat zadání</button>
-      <button class="btn sm" data-act="re">Jiná varianta</button>
+      <button class="btn sm" data-act="re">Jiná varianta <kbd>N</kbd></button>
+      <button class="btn sm sw${sw.id === id ? ' on' : ''}" data-act="sw" title="Změř si, jak dlouho ti úloha trvá – zastaví se, až zaškrtneš Hotovo">⏱ <span>${sw.id === id ? fmtTime((Date.now() - sw.start) / 1000) : 'Stopky'}</span></button>
       <label class="done-l"><input type="checkbox" data-act="done" ${st.done.has(id) ? 'checked' : ''}>Hotovo</label>
     </div>
-    <h3 class="dsec">Algoritmus</h3>
-    <div class="algwrap"><div><p class="lbl">Vývojový diagram</p><div class="flow">${flowSvg(steps)}</div>${LEGEND}</div><div><p class="lbl">Kroky</p>${algHtml(t, p)}</div></div>
-    <h3 class="dsec">Řešení</h3>
-    <button class="btn sm" data-act="sol" aria-expanded="false">Zobrazit řešení</button>
-    <div class="panel" data-panel="sol" hidden></div>`;
+    <h3 class="dsec">Algoritmus <kbd>A</kbd></h3>
+    ${veil('alg', 'Zobrazit algoritmus', `<div class="algwrap"><div><p class="lbl">Vývojový diagram</p><div class="flow">${algFlowHtml(A)}</div>${LEGEND}</div><div><p class="lbl">Kroky</p>${algStepsHtml(A)}</div></div>`)}
+    <h3 class="dsec">Řešení <kbd>R</kbd></h3>
+    ${veil('sol', 'Zobrazit řešení', solHtml(t, p))}`;
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
+}
+
+// ---------- stopky k úloze ----------
+const fmtTime = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+const sw = { id: null, start: 0, timer: 0 };
+function swTick() { const b = $('#detail .sw span'); if (b && $('#detail').dataset.id === sw.id) b.textContent = fmtTime((Date.now() - sw.start) / 1000); }
+function swToggle(id) {
+  clearInterval(sw.timer);
+  if (sw.id === id) { sw.id = null; const b = $('#detail .sw'); if (b) { b.classList.remove('on'); b.querySelector('span').textContent = 'Stopky'; } return; }
+  sw.id = id; sw.start = Date.now(); sw.timer = setInterval(swTick, 500);
+  const b = $('#detail .sw'); if (b) { b.classList.add('on'); swTick(); }
+}
+function swFinish(id) {
+  if (sw.id !== id) return;
+  const sec = Math.round((Date.now() - sw.start) / 1000); clearInterval(sw.timer); sw.id = null;
+  const times = store.get('times', {}); const prev = times[id];
+  if (!prev || sec < prev) { times[id] = sec; store.set('times', times); }
+  toast(`<small>Hotovo za ${fmtTime(sec)}</small><b>${!prev ? 'První čas zapsán' : sec < prev ? 'Nový osobní rekord!' : 'Rekord je ' + fmtTime(prev)}</b>`, true);
+  const b = $('#detail .sw'); if (b) { b.classList.remove('on'); b.querySelector('span').textContent = fmtTime(sec); }
+}
+
+// rozmazaný obsah, který se po kliknutí animovaně odkryje
+const veil = (k, label, html) => `<div class="veil" data-veil="${k}"><div class="veil-c" aria-hidden="true" inert>${html}</div><button class="veil-b" data-act="unveil"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>${label}</button></div>`;
+function unveil(v) {
+  if (!v || v.classList.contains('open')) return;
+  const c = v.querySelector('.veil-c');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) {
+    // diagram se „nakreslí“ shora dolů, kroky a řádky kódu najíždějí postupně
+    v.querySelectorAll('.fsvg').forEach(svg => {
+      const H = svg.viewBox.baseVal.height || 1;
+      svg.querySelectorAll('line, polyline').forEach(el => { const len = el.getTotalLength ? el.getTotalLength() : 100; const y = el.getBBox().y; el.style.setProperty('--len', len); el.style.setProperty('--d', (y / H * 1.1).toFixed(3) + 's'); el.classList.add('dr'); });
+      svg.querySelectorAll('rect, polygon, text').forEach(el => { const y = el.getBBox ? el.getBBox().y : 0; el.style.setProperty('--d', (y / H * 1.1).toFixed(3) + 's'); el.classList.add('pop'); });
+    });
+    v.querySelectorAll('.alg li').forEach((el, i) => { el.style.setProperty('--d', Math.min(i * 0.035, 1.2) + 's'); el.classList.add('slide'); });
+    v.querySelectorAll('.codebox code').forEach(code => { code.innerHTML = code.innerHTML.split('\n').map((l, i) => `<span class="cl" style="--d:${Math.min(i * 0.018, 1.1)}s">${l}</span>`).join('\n'); });
+  }
+  c.removeAttribute('inert'); c.removeAttribute('aria-hidden');
+  v.classList.add('open');
 }
 
 async function handleAct(btn, root, inDetail) {
   const t = byId(root.dataset.id); const v = +root.dataset.v; const p = params(t, v);
   const act = btn.dataset.act; const key = root.dataset.key;
   if (act === 'close') { $('#detail').close(); return; }
+  if (act === 'unveil') { unveil(btn.closest('.veil')); return; }
+  if (act === 'sw') { swToggle(root.dataset.id); return; }
   if (act === 'alg' || act === 'sol') {
     const panel = root.querySelector(`[data-panel="${act}"]`);
     const open = panel.hidden;
@@ -430,6 +468,7 @@ function setDone(root, checked) {
   const id = root.dataset.id;
   const before = xpTotal();
   checked ? st.done.add(id) : st.done.delete(id); store.set('done', [...st.done]);
+  if (checked) swFinish(id);
   if (checked) addActivity('t:' + id);
   gained(before);
   renderStats();
@@ -457,6 +496,13 @@ $('#detail').addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn || btn.tagName === 'INPUT') return;
   if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
+});
+// zkratky v detailu: A = algoritmus, R = řešení, N = jiná varianta
+$('#detail').addEventListener('keydown', e => {
+  const d = $('#detail'); if (d.dataset.profile || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'r') { const v = d.querySelector(`.veil[data-veil="${k === 'a' ? 'alg' : 'sol'}"]`); if (v) { e.preventDefault(); unveil(v); v.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+  else if (k === 'n' && !d.dataset.proj) { const b = d.querySelector('[data-act="re"]'); if (b) { e.preventDefault(); b.click(); } }
 });
 $('#detail').addEventListener('change', e => {
   const d = $('#detail');
@@ -515,14 +561,14 @@ function openProject(id) {
     <h3 class="dsec">Bonus navíc</h3>
     <ul class="bonus">${pr.bonus.map(b => `<li>${b}</li>`).join('')}</ul>
     <h3 class="dsec">Vzorové řešení</h3>
-    <button class="btn sm" data-act="sol" aria-expanded="false">Zobrazit řešení</button>
-    <div class="panel" data-panel="sol" hidden></div>`;
+    ${veil('sol', 'Zobrazit řešení', solHtml(pr, pr.p))}`;
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
 }
 function projAct(btn, id) {
   const pr = projById(id); const act = btn.dataset.act;
   if (act === 'close') $('#detail').close();
+  else if (act === 'unveil') unveil(btn.closest('.veil'));
   else if (act === 'pcz') copyText(projComment(pr), btn, btn.textContent);
   else if (act === 'copy') copyText(buildSolution(pr, pr.p, st.mode).code, btn, 'Kopírovat');
   else if (act === 'sol') {

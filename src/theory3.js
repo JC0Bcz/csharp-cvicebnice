@@ -121,3 +121,20 @@ fill('nullable', 'int? body = null;\nint vysledek = body ___ 0;', ['??', '?.', '
 fill('linq', 'var suda = cisla.Where(x => x ___ 2 == 0);', ['%', '/', '==', '=>'], 0, 'Lambda vrací true pro sudá čísla.');
 fill('tridy', 'class Hrac\n{\n    public string Jmeno { get; ___ set; }\n}', ['private', 'public', 'static', 'readonly'], 0, 'private set: zvenku jen čtení, zapisuje třída.');
 fill('soubory', '___ (StreamWriter w = new StreamWriter("a.txt"))\n{\n    w.WriteLine("Ahoj");\n}', ['using', 'try', 'with', 'open'], 0, 'using zajistí zavření souboru (Dispose).');
+
+// ---------- poskládej algoritmus skutečné úlohy z cvičebnice ----------
+gen('alg', r => {
+  for (let tries = 0; tries < 40; tries++) {
+    const t = r.pick(TASKS); if (t.isWin) continue;
+    prepare(t);
+    const p = params(t, r.int(0, Math.max(0, Math.min(t.count, 50) - 1)));
+    // stejné druhy kroků za sebou (načtení, přiřazení, výpisy) se slijí, aby pořadí bylo jednoznačné
+    const items = [];
+    algTopK(algFor(t, p).main).forEach(x => { const last = items[items.length - 1]; if (last && last.k === x.k && ['read', 'op', 'out'].includes(x.k)) last.t += x.k === 'read' ? ', ' + x.t.replace(/^Načti /, '') : '; ' + x.t; else items.push({ ...x }); });
+    if (items.some(x => x.t.length > 90)) continue;
+    if (items.length < 4 || items.length > 7 || new Set(items.map(x => x.t)).size !== items.length) continue;
+    const z = val(t.z, p).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    return { t: 'ord', q: `Seřaď hlavní kroky algoritmu pro úlohu „${val(t.t, p)}“: ${z.length > 220 ? z.slice(0, 217) + '…' : z}`, items: items.map(x => x.t).concat('Konec'), e: 'Pořadí odpovídá vzorovému řešení: nejdřív vstupy a příprava proměnných, pak výpočet nebo cykly, nakonec výstup.' };
+  }
+  return { t: 'ord', q: 'Seřaď kroky algoritmu „je číslo sudé?“.', items: ['Načti n', 'zbytek = n mod 2', 'Pokud zbytek = 0 … jinak …', 'Konec'], e: 'Vstup, výpočet, rozhodnutí.' };
+});

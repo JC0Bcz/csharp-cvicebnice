@@ -125,7 +125,35 @@ dialog#detail::backdrop{background:rgb(10 14 30 / .55)}
 .lbl{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
 .algwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:760px){.algwrap{grid-template-columns:minmax(0,1fr)}.dbody{padding:16px}}
-.flow{padding:14px 10px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow-x:auto;display:flex;justify-content:center;color:var(--ink)}
+.flow{padding:14px 10px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow-x:auto;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink)}
+.flow .lbl.sub{margin:14px 0 4px;align-self:stretch;border-top:1px dashed var(--line);padding-top:12px}
+.flow .lbl.sub:first-child{border:0;margin-top:0;padding-top:0}
+p.lbl.sub{font-family:'JetBrains Mono',monospace;text-transform:none;letter-spacing:0}
+ol.alg ul ul{padding-left:18px}
+.btn kbd{font:600 10px 'JetBrains Mono',monospace;color:var(--mute);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px}
+.btn.sw.on{border-color:var(--vio);color:var(--vioink);background:var(--vio2);font-variant-numeric:tabular-nums}
+.dsec kbd{font:600 10px 'JetBrains Mono',monospace;color:var(--mute);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:2px}
+/* rozmazaný obsah s animovaným odkrytím */
+.veil{position:relative;border-radius:4px;isolation:isolate}
+.veil-c{filter:blur(9px) saturate(.4);opacity:.45;user-select:none;pointer-events:none;max-height:340px;overflow:hidden;transition:filter .75s cubic-bezier(.2,.7,.2,1),opacity .6s,max-height .9s cubic-bezier(.3,.8,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transform:scale(.985)}
+.veil::after{content:'';position:absolute;inset:0;border-radius:4px;background:linear-gradient(180deg,transparent 30%,var(--card) 100%);pointer-events:none;transition:opacity .5s}
+.veil-b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgb(0 0 0 / .12);transition:transform .25s,opacity .35s,box-shadow .2s}
+.veil-b:hover{transform:translate(-50%,-50%) scale(1.04);box-shadow:0 10px 30px rgb(37 99 235 / .25);border-color:var(--vio)}
+.veil-b:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
+.veil.open .veil-c{filter:none;opacity:1;user-select:auto;pointer-events:auto;max-height:none;overflow:visible;transform:none}
+.veil.open::after{opacity:0}
+.veil.open .veil-b{opacity:0;transform:translate(-50%,-50%) scale(.6);pointer-events:none}
+.veil.open::before{content:'';position:absolute;inset:-2px;z-index:3;pointer-events:none;border-radius:6px;background:linear-gradient(105deg,transparent 35%,rgb(255 255 255 / .55) 50%,transparent 65%);background-size:250% 100%;mix-blend-mode:overlay;animation:sweep .9s ease-out forwards}
+@keyframes sweep{from{background-position:120% 0}to{background-position:-30% 0;opacity:0}}
+.veil.open .dr{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .5s ease-out forwards;animation-delay:var(--d)}
+.veil.open .dr[marker-end],.veil.open .fa{animation-name:draw}
+@keyframes draw{to{stroke-dashoffset:0}}
+.veil.open .pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .4s cubic-bezier(.3,1.4,.5,1) forwards;animation-delay:var(--d)}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.veil.open .slide{opacity:0;animation:slide .35s ease-out forwards;animation-delay:calc(var(--d) + .15s)}
+@keyframes slide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.veil.open .cl{opacity:0;display:inline-block;animation:slide .3s ease-out forwards;animation-delay:calc(var(--d) + .1s)}
+@media(prefers-reduced-motion:reduce){.veil-c,.veil-b{transition:none}.veil.open::before{display:none}}
 .fsvg{display:block;font:12px Inter,system-ui,sans-serif;color:var(--ink)}
 .fsvg text{fill:var(--ink)}
 .fs{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
@@ -4353,6 +4381,23 @@ fill('linq', 'var suda = cisla.Where(x => x ___ 2 == 0);', ['%', '/', '==', '=>'
 fill('tridy', 'class Hrac\n{\n    public string Jmeno { get; ___ set; }\n}', ['private', 'public', 'static', 'readonly'], 0, 'private set: zvenku jen čtení, zapisuje třída.');
 fill('soubory', '___ (StreamWriter w = new StreamWriter("a.txt"))\n{\n    w.WriteLine("Ahoj");\n}', ['using', 'try', 'with', 'open'], 0, 'using zajistí zavření souboru (Dispose).');
 
+// ---------- poskládej algoritmus skutečné úlohy z cvičebnice ----------
+gen('alg', r => {
+  for (let tries = 0; tries < 40; tries++) {
+    const t = r.pick(TASKS); if (t.isWin) continue;
+    prepare(t);
+    const p = params(t, r.int(0, Math.max(0, Math.min(t.count, 50) - 1)));
+    // stejné druhy kroků za sebou (načtení, přiřazení, výpisy) se slijí, aby pořadí bylo jednoznačné
+    const items = [];
+    algTopK(algFor(t, p).main).forEach(x => { const last = items[items.length - 1]; if (last && last.k === x.k && ['read', 'op', 'out'].includes(x.k)) last.t += x.k === 'read' ? ', ' + x.t.replace(/^Načti /, '') : '; ' + x.t; else items.push({ ...x }); });
+    if (items.some(x => x.t.length > 90)) continue;
+    if (items.length < 4 || items.length > 7 || new Set(items.map(x => x.t)).size !== items.length) continue;
+    const z = val(t.z, p).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    return { t: 'ord', q: `Seřaď hlavní kroky algoritmu pro úlohu „${val(t.t, p)}“: ${z.length > 220 ? z.slice(0, 217) + '…' : z}`, items: items.map(x => x.t).concat('Konec'), e: 'Pořadí odpovídá vzorovému řešení: nejdřív vstupy a příprava proměnných, pak výpočet nebo cykly, nakonec výstup.' };
+  }
+  return { t: 'ord', q: 'Seřaď kroky algoritmu „je číslo sudé?“.', items: ['Načti n', 'zbytek = n mod 2', 'Pokud zbytek = 0 … jinak …', 'Konec'], e: 'Vstup, výpočet, rozhodnutí.' };
+});
+
 // ===== Vývojový diagram podle učebnice (ISO 5807): ovál, obdélník, kosodélník, kosočtverec, šipky =====
 // Cyklus = podmínka (kosočtverec) + šipka zpět. Podmínka má výstupy Ano / Ne.
 const FL = { gap: 24, lh: 15, cw: 6.7, pad: 12 };
@@ -4516,6 +4561,345 @@ function flowSvg(steps) {
   return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="Vývojový diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>${all.svg(m + all.L, m)}</svg>`;
 }
 
+// ===================== ALGORITMUS Z ŘEŠENÍ =====================
+// Kroky i vývojový diagram se skládají přímo z kódu řešení, takže vždy přesně odpovídají tomu, co program dělá.
+
+// ---------- 1) kód → logické řádky ----------
+const aesc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+const HEAD = /^(if|else|for|foreach|while|do|switch|case|default|try|catch|finally)\b|^using\s*\(/;
+// rozdělí text podle ; mimo závorky a řetězce
+function splitTop(s) { const { m, back } = maskStr(s); const out = []; let d = 0, cur = ''; for (const ch of m) { if ('({['.includes(ch)) d++; if (')}]'.includes(ch)) d--; if (ch === ';' && !d) { if (cur.trim()) out.push(back(cur.trim()) + ';'); cur = ''; } else cur += ch; } if (cur.trim()) out.push(back(cur.trim())); return out; }
+function maskStr(s) {
+  const keep = [];
+  const m = s.replace(/\$?@?"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)'/g, x => { keep.push(x); return `\u0001${keep.length - 1}\u0002`; });
+  return { m, back: t => t.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[+i]) };
+}
+const bal = (s, o, c) => { const { m } = maskStr(s); let d = 0; for (const ch of m) { if (ch === o) d++; else if (ch === c) d--; } return d; };
+function logical(lines) {
+  const out = []; let buf = null;
+  for (let raw of lines) {
+    let l = raw.trim();
+    if (!l || l.startsWith('//')) continue;
+    if (buf !== null) {
+      buf += (/^[.&|?:+\-*/]/.test(l) || /[({,]$/.test(buf) ? ' ' : ' ') + l;
+      if (bal(buf, '(', ')') <= 0 && bal(buf, '{', '}') <= 0 && /;$/.test(buf)) { out.push(buf); buf = null; }
+      continue;
+    }
+    if (/^(&&|\|\|)/.test(l) && out.length) { out[out.length - 1] += ' ' + l; continue; }
+    if (l === '{' || l === '}' || /^\}/.test(l) || HEAD.test(l)) {
+      if (HEAD.test(l) && bal(l, '(', ')') > 0) { buf = l; continue; }
+      if (/^(case\b|default\s*:)/.test(l)) { const { m, back } = maskStr(l); const k = m.indexOf(':'); const rest = back(m.slice(k + 1)).trim(); out.push(back(m.slice(0, k + 1))); if (rest) out.push(...logical(splitTop(rest))); continue; }
+      out.push(l); continue;
+    }
+    if (/;$/.test(l) && bal(l, '(', ')') === 0 && bal(l, '{', '}') === 0) out.push(l);
+    else buf = l;
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+// header s podmínkou v závorce: vrátí [podmínka, zbytek za závorkou]
+function parenSplit(s) {
+  const i = s.indexOf('('); if (i < 0) return [s, ''];
+  const { m, back } = maskStr(s); const k = m.indexOf('(');
+  let d = 0;
+  for (let j = k; j < m.length; j++) { if (m[j] === '(') d++; else if (m[j] === ')') { d--; if (!d) { return [back(m.slice(k + 1, j)), back(m.slice(j + 1)).trim()]; } } }
+  return [back(m.slice(k + 1)), ''];
+}
+
+// ---------- 2) logické řádky → strom ----------
+function parseCode(L) {
+  let i = 0;
+  const stmts = () => { const out = []; while (i < L.length && !/^\}/.test(L[i]) && !/^(case\b|default\s*:)/.test(L[i])) { const s = stmt(); if (s) out.push(s); } return out; };
+  const body = () => {
+    if (L[i] === '{') { i++; const b = stmts(); if (L[i] === '}') i++; return b; }
+    const s = stmt(); return s ? [s] : [];
+  };
+  const inline = rest => { if (!rest) return body(); if (/^\{[\s\S]*\}$/.test(rest)) return parseCode(logical(splitTop(rest.slice(1, -1)))); return parseCode(logical([rest])); };
+  function stmt() {
+    const l = L[i];
+    if (l === '{') { i++; const b = stmts(); if (L[i] === '}') i++; return { k: 'seq', body: b }; }
+    let m;
+    if (/^if\b/.test(l)) {
+      const br = []; let els = null; let cur = l;
+      for (;;) {
+        const [c, rest] = parenSplit(cur); i++;
+        br.push({ cond: c, body: inline(rest) });
+        if (i < L.length && /^else\s+if\b/.test(L[i])) { cur = L[i].replace(/^else\s+/, ''); continue; }
+        if (i < L.length && /^else\b/.test(L[i])) { const r = L[i].replace(/^else\s*/, ''); i++; els = inline(r); }
+        break;
+      }
+      return { k: 'if', br, els };
+    }
+    if (/^for\s*\(/.test(l)) { const [h, rest] = parenSplit(l); i++; const [a, c, s] = h.split(';').map(x => x.trim()); return { k: 'for', init: a, cond: c, step: s, body: inline(rest) }; }
+    if (/^foreach\s*\(/.test(l)) { const [h, rest] = parenSplit(l); i++; const mm = h.match(/^(?:[\w<>\[\],?\s]+?\s)?(\w+)\s+in\s+(.+)$/); return { k: 'foreach', v: mm ? mm[1] : h, coll: mm ? mm[2] : '', body: inline(rest) }; }
+    if (/^while\s*\(/.test(l)) { const [c, rest] = parenSplit(l); i++; if (rest === ';') return { k: 'op', t: 'čekej' }; return { k: 'while', cond: c, body: inline(rest) }; }
+    if (/^do\b/.test(l)) {
+      i++; let b;
+      if (L[i] === '{') { i++; b = stmts(); }
+      else b = [stmt()];
+      let cond = 'true';
+      if (L[i] && (m = L[i].match(/^\}?\s*while\s*\((.*)\)\s*;$/))) { cond = m[1]; i++; }
+      else if (L[i] === '}') { i++; if (L[i] && (m = L[i].match(/^while\s*\((.*)\)\s*;$/))) { cond = m[1]; i++; } }
+      return { k: 'do', body: b, cond };
+    }
+    if (/^switch\s*\(/.test(l)) {
+      const [e] = parenSplit(l); i++; if (L[i] === '{') i++;
+      const br = []; let els = null;
+      while (i < L.length && L[i] !== '}') {
+        const labels = []; let isDef = false;
+        while (i < L.length && (m = L[i].match(/^case\s+(.+?):$/) || L[i].match(/^(default)\s*:$/))) { if (m[1] === 'default') isDef = true; else labels.push(m[1]); i++; }
+        let b = stmts().filter(s => s.k !== 'break');
+        if (b.length === 1 && b[0].k === 'seq') b = b[0].body.filter(s => s.k !== 'break');
+        if (isDef) els = b; else br.push({ cond: labels.map(x => `${e} == ${x}`).join(' || '), body: b });
+        if (!labels.length && !isDef) i++;
+      }
+      i++;
+      return br.length ? { k: 'if', br, els } : { k: 'seq', body: els || [] };
+    }
+    if (/^try\b/.test(l)) {
+      i++; const b = body(); const cs = [];
+      while (i < L.length && (m = L[i].match(/^catch\s*(?:\((.*)\))?/))) { i++; cs.push({ ex: (m[1] || 'Exception').split(/\s+/)[0], body: body() }); }
+      let fin = null; if (L[i] === 'finally') { i++; fin = body(); }
+      return { k: 'try', body: b, cs, fin };
+    }
+    if (/^using\s*\(/.test(l)) { const [r, rest] = parenSplit(l); i++; return { k: 'using', res: r, body: inline(rest) }; }
+    if (/^(else|case|default)\b/.test(l) || /^\}/.test(l)) { i++; return null; }
+    i++;
+    return simple(l.replace(/;$/, ''));
+  }
+  return stmts();
+}
+
+// ---------- 3) jednoduchý příkaz → uzel ----------
+let METHODS = new Set();
+function simple(s) {
+  let m;
+  if (s === 'break') return { k: 'break' };
+  if (s === 'continue') return { k: 'continue' };
+  if ((m = s.match(/^return\b\s*(.*)$/))) return /Console\.ReadLine/.test(m[1]) ? { k: 'io', t: 'Načti hodnotu a vrať ji', read: true } : { k: 'ret', t: m[1] };
+  if ((m = s.match(/^throw\s+new\s+(\w+)/))) return { k: 'throw', t: m[1] };
+  if (/^Console\.ReadKey\(/.test(s)) return { k: 'io', t: 'Počkej na klávesu' };
+  if ((m = s.match(/^(?:(?:[\w.]+(?:<[^=()]*?>)?(?:\[[,\s]*\])*\??)\s+)?([\w.\[\]]+)\s*=\s*(.*Console\.ReadLine\(\).*)$/))) return { k: 'io', t: `Načti ${m[1]}`, read: true };
+  if ((m = s.match(/^Console\.Write(Line)?\((.*)\)$/))) return m[2] ? { k: 'io', t: 'Vypiš ' + outText(m[2]), prompt: !m[1] && /^"[^"]*[:?]\s*"$/.test(m[2]) } : { k: 'io', t: 'Odřádkuj' };
+  if ((m = s.match(/^(\w+)\.AppendText\((.*)\)$/))) return { k: 'io', t: 'Vypiš ' + outText(m[2].replace(/\s*\+\s*Environment\.NewLine$/, '')) };
+  if ((m = s.match(/^MessageBox\.Show\((.*)\)$/))) return { k: 'io', t: 'Zobraz zprávu ' + outText(m[1].split(/,\s*(?=")/)[0]) };
+  if ((m = s.match(/^(label\w*|textBox\w*)\.Text\s*=\s*(.*)$/))) return { k: 'io', t: `Zobraz v ${m[1]}: ${outText(m[2])}` };
+  if ((m = s.match(/^Thread\.Sleep\((.*)\)$/))) return { k: 'op', t: `Počkej ${m[1]} ms` };
+  // deklarace bez hodnoty se nekreslí
+  if (/^(?:const\s+)?(?:[\w.]+(?:<[^=()]*?>)?(?:\[[,\s]*\])*\??)\s+\w+(\s*,\s*\w+)*$/.test(s) && !/^(return|break)/.test(s)) return null;
+  if ((m = s.match(/^(?:const\s+)?(?:[\w.]+(?:<[^=()]*?>)?(?:\[[,\s]*\])*\??)\s+(\w+)\s*=\s*([\s\S]*)$/)) && !/^\w+\s*=/.test(s)) { const v = m[2]; s = m[1] + ' = ' + v; if (/^(new [\w.<>, \[\]]*\s*)?\{/.test(v.trim())) return { k: 'op', t: `${m[1]} = ${shortInit(v)}` }; }
+  if ((m = s.match(/^([\w.\[\]]+)\s*(\+\+|--)$/)) || (m = s.match(/^(\+\+|--)([\w.\[\]]+)$/))) { const v = m[1] === '++' || m[1] === '--' ? m[2] : m[1]; const op = s.includes('++') ? '+' : '-'; return { k: 'op', t: pretty(`${v} = ${v} ${op} 1`) }; }
+  if ((m = s.match(/^([\w.\[\]]+)\s*([+\-*/%])=\s*(.+)$/)) && !/=>/.test(m[3])) return { k: 'op', t: pretty(`${m[1]} = ${m[1]} ${m[2]} ${/[+\-]/.test(m[3]) && m[2] !== '+' ? '(' + m[3] + ')' : m[3]}`) };
+  if ((m = s.match(/^(\w+)\((.*)\)$/)) && METHODS.has(m[1])) return { k: 'call', t: pretty(s) };
+  return { k: 'op', t: pretty(s) };
+}
+// dlouhý seznam hodnot zkrátí: { 27, −5, 11, … }
+function shortInit(v) {
+  const t = pretty(v.replace(/^new [\w.<>, \[\]]*?(?=\{)/, '').trim());
+  if (t.length <= 44) return t;
+  const { m, back } = maskStr(t); let d = 0, cut = -1, n = 0;
+  for (let j = 0; j < m.length; j++) { const ch = m[j]; if ('({['.includes(ch)) d++; if (')}]'.includes(ch)) d--; if (ch === ',' && d === 1) { n++; cut = j; if (n === 3 || j > 34) break; } }
+  return cut > 0 ? back(m.slice(0, cut)) + ', … }' : back(m.slice(0, 40)) + ' … }';
+}
+function outText(e) {
+  e = e.trim();
+  if (/^\$@?"/.test(e)) return '„' + e.replace(/^\$@?"|"$/g, '').replace(/\{([^{}]+?)(?:,\s*-?\d+)?(?::[^{}]+)?\}/g, (_, x) => '{' + pretty(x) + '}') + '“';
+  if (/^"(?:[^"\\]|\\.)*"$/.test(e)) return '„' + e.slice(1, -1) + '“';
+  return pretty(e);
+}
+function pretty(s) {
+  const { m, back } = maskStr(String(s).replace(/\s+/g, ' ').trim());
+  let t = m.replace(/=>/g, '\u0003').replace(/==/g, '\u0004').replace(/!=/g, ' ≠ ').replace(/<=/g, ' ≤ ').replace(/>=/g, ' ≥ ')
+    .replace(/\u0004/g, ' = ').replace(/&&/g, ' A ').replace(/\|\|/g, ' NEBO ').replace(/(^|[\s(])!(?=[\w(])/g, '$1NE ')
+    .replace(/ % /g, ' mod ').replace(/ \* /g, ' · ').replace(/ - /g, ' − ').replace(/\u0003/g, '=>').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+  return back(t).trim();
+}
+
+// ---------- 4) celý program → hlavní část + podprogramy ----------
+function algOf(code) {
+  const lines = code.split('\n').filter(l => !/^using [\w.]+;$/.test(l));
+  let start = lines.findIndex(l => /^(static |class |struct |enum |record |interface |abstract |public |sealed |namespace )/.test(l));
+  if (start < 0) start = lines.length;
+  METHODS = new Set();
+  const defs = lines.slice(start);
+  const subs = [];
+  // metody (statické podprogramy, obsluhy událostí, netriviální metody tříd)
+  let cls = '';
+  for (let j = 0; j < defs.length; j++) {
+    const l = defs[j];
+    let m = l.match(/^\s*(?:(?:public|private|protected|internal|static|sealed|abstract|partial)\s+)*(class|struct|record|interface)\s+(\w+)/);
+    if (m) { cls = m[2]; continue; }
+    m = l.match(/^(\s*)((?:(?:public|private|protected|internal|static|override|virtual|async)\s+)*)([\w<>\[\],?]+)\s+(\w+)\s*\(([^)]*)\)\s*$/);
+    if (!m || !defs[j + 1] || defs[j + 1].trim() !== '{') continue;
+    const ind = m[1]; let k = j + 2; const blines = [];
+    while (k < defs.length && defs[k] !== ind + '}') blines.push(defs[k++]);
+    METHODS.add(m[4]);
+    subs.push({ name: m[4], params: m[5], ret: m[3], stat: /static/.test(m[2]), cls, isHandler: /_(Click|Tick|Load|KeyDown|TextChanged|SelectedIndexChanged|CheckedChanged|ValueChanged|Paint|MouseClick|MouseDown|FormClosing|Changed)$/.test(m[4]), lines: blines });
+    j = k;
+  }
+  const main = clean(parseCode(logical(lines.slice(0, start))));
+  const out = { main, subs: [] };
+  for (const s of subs) {
+    const body = clean(parseCode(logical(s.lines)));
+    const flow = body.some(b => b.k !== 'op' && b.k !== 'ret' && b.k !== 'io') || body.length > 2;
+    if (s.stat || s.isHandler || (flow && s.name !== 'InitializeComponent')) out.subs.push({ ...s, body });
+  }
+  return out;
+}
+// výzvy „Zadej…: “ těsně před načtením se nekreslí zvlášť
+function clean(list) {
+  const out = [];
+  list.forEach((n, j) => {
+    if (!n) return;
+    if (n.k === 'io' && n.prompt && list[j + 1] && list[j + 1].read) return;
+    if (n.body) n.body = clean(n.body);
+    if (n.br) n.br.forEach(b => b.body = clean(b.body));
+    if (n.els) n.els = clean(n.els);
+    if (n.cs) n.cs.forEach(c => c.body = clean(c.body));
+    if (n.k === 'using') n.body = clean(n.body);
+    if (n.fin) n.fin = clean(n.fin);
+    if (n.k === 'seq') out.push(...n.body); else out.push(n);
+  });
+  return out;
+}
+const subTitle = s => s.isHandler ? `Po události ${s.name.replace(/_/, ' → ')}` : `${s.cls && !s.stat ? s.cls + '.' : ''}${s.name}(${s.params.split(',').map(x => x.replace(/=.*$/, '').trim().split(/\s+/).pop()).filter(Boolean).join(', ')})`;
+
+// ---------- 5) strom → kroky (text) ----------
+function forText(n) {
+  const a = n.init.match(/^(?:\w+\s+)?(\w+)\s*=\s*(.+)$/), c = n.cond.match(/^(\w+)\s*(<=|<|>=|>)\s*(.+)$/), s = n.step.match(/^(\w+)(\+\+|--|\s*\+=\s*(.+)|\s*-=\s*(.+))$/);
+  if (a && c && s && a[1] === c[1] && c[1] === s[1]) {
+    const up = c[2][0] === '<', st = s[3] || s[4];
+    const B = pretty(c[3]), simpleB = /^[\w.]+(\(\d*\))?$/.test(c[3].trim());
+    const stTxt = st ? ` po ${pretty(st)}` : '';
+    if (c[2].length === 2 || /^\d+$/.test(c[3].trim())) {
+      const end = c[2].length === 2 ? B : String(+c[3] + (up ? -1 : 1));
+      return `Pro ${a[1]} od ${pretty(a[2])} ${up ? 'do' : 'dolů do'} ${end}${stTxt}`;
+    }
+    if (simpleB) return `Pro ${a[1]} od ${pretty(a[2])} ${up ? 'do' : 'dolů do'} ${B} ${up ? '−' : '+'} 1${stTxt}`;
+    return `Pro ${a[1]} od ${pretty(a[2])}, dokud ${a[1]} ${pretty(c[2])} ${B}${stTxt}`;
+  }
+  return `Pro ${pretty(n.init)}; dokud ${pretty(n.cond)}; ${pretty(n.step)}`;
+}
+function nodeText(n) {
+  switch (n.k) {
+    case 'break': return 'Ukonči cyklus';
+    case 'continue': return 'Přejdi na další průchod cyklem';
+    case 'ret': return n.t ? `Vrať ${pretty(n.t)}` : 'Ukonči podprogram';
+    case 'throw': return `Vyhoď výjimku ${n.t}`;
+    default: return n.t;
+  }
+}
+const li = (t, kids) => `<li>${aesc(t)}${kids && kids.length ? `<ul>${kids.join('')}</ul>` : ''}</li>`;
+function stepsHtml(list) {
+  const out = [];
+  for (const n of list) {
+    if (n.k === 'if') {
+      n.br.forEach((b, j) => out.push(li(`${j ? 'Jinak pokud' : 'Pokud'} ${pretty(b.cond)}:`, stepsHtml(b.body))));
+      if (n.els && n.els.length) out.push(li('Jinak:', stepsHtml(n.els)));
+    } else if (n.k === 'while') out.push(li(`Dokud ${pretty(n.cond)}, opakuj:`, stepsHtml(n.body)));
+    else if (n.k === 'for') out.push(li(forText(n) + ':', stepsHtml(n.body)));
+    else if (n.k === 'foreach') out.push(li(`Pro každý prvek ${n.v} z ${pretty(n.coll)}:`, stepsHtml(n.body)));
+    else if (n.k === 'do') { out.push(li('Opakuj:', stepsHtml(n.body))); out.push(li(`… dokud ${pretty(n.cond)}`)); }
+    else if (n.k === 'using') { out.push(li(`Otevři ${pretty(n.res)} a použij:`, stepsHtml(n.body))); out.push(li('Zavři ho')); }
+    else if (n.k === 'try') { out.push(li('Zkus:', stepsHtml(n.body))); n.cs.forEach(c => out.push(li(`Když nastane ${c.ex}:`, stepsHtml(c.body)))); if (n.fin) out.push(li('Nakonec vždy:', stepsHtml(n.fin))); }
+    else out.push(li(nodeText(n)));
+  }
+  return out;
+}
+function algStepsHtml(A) {
+  let h = A.main.length ? `<ol class="alg">${stepsHtml(A.main).join('')}<li>Konec</li></ol>` : '';
+  A.subs.forEach(s => { h += `<p class="lbl sub">${s.isHandler ? '' : 'Podprogram '}${aesc(subTitle(s))}</p><ol class="alg">${stepsHtml(s.body).join('')}</ol>`; });
+  return h;
+}
+
+// ---------- 6) strom → vývojový diagram ----------
+const ends = list => { const l = list[list.length - 1]; return !!l && ['break', 'continue', 'ret', 'throw'].includes(l.k); };
+function flowOf(list) {
+  const out = [];
+  for (const n of list) {
+    if (n.k === 'if') {
+      const items = n.br.map(b => ({ cond: pretty(b.cond) + '?', block: flowOf(b.body), term: ends(b.body) }));
+      out.push(bChain2(items, n.els && n.els.length ? { block: flowOf(n.els), term: ends(n.els) } : null));
+    } else if (n.k === 'while') out.push(bWhile(n.cond === 'true' ? 'stále (true)?' : pretty(n.cond) + '?', flowOf(n.body)));
+    else if (n.k === 'for') {
+      const init = simple(n.init), step = simple(n.step);
+      out.push(bSeq([nBox(init ? init.t : pretty(n.init), false), bWhile(pretty(n.cond) + '?', bSeq([flowOf(n.body), nBox(step.t, false)].filter(b => !b.empty)))]));
+    } else if (n.k === 'foreach') out.push(bWhile(`další prvek ${n.v} z ${pretty(n.coll)}?`, flowOf(n.body)));
+    else if (n.k === 'do') out.push(bDoWhile(flowOf(n.body), pretty(n.cond) + '?'));
+    else if (n.k === 'try') {
+      out.push(flowOf(n.body));
+      out.push(bChain2(n.cs.map(c => ({ cond: `nastala ${c.ex}?`, block: flowOf(c.body), term: ends(c.body) })), null));
+      if (n.fin) out.push(flowOf(n.fin));
+    } else if (n.k === 'using') { out.push(nBox(`Otevři ${pretty(n.res)}`, true)); out.push(flowOf(n.body)); out.push(nBox('Zavři', true)); }
+    else if (n.k === 'break') out.push(nEnd('konec cyklu'));
+    else if (n.k === 'continue') out.push(nEnd('další průchod'));
+    else if (n.k === 'ret') out.push(nTerm(n.t ? `Vrať ${pretty(n.t)}` : 'Návrat'));
+    else if (n.k === 'throw') out.push(nTerm(`Výjimka ${n.t}`));
+    else if (n.k === 'call') out.push(nSub(n.t));
+    else out.push(nBox(n.t, n.k === 'io'));
+  }
+  return bSeq(out.filter(b => !b.empty));
+}
+// podprogram: obdélník s dvojitými bočními čarami
+function nSub(t) {
+  const b = nBox(t, false); const w = b.L * 2 + 16;
+  return { L: w / 2, R: w / 2, H: b.H, svg: (cx, y) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${b.H}" class="fs"/><line x1="${cx - w / 2 + 7}" y1="${y}" x2="${cx - w / 2 + 7}" y2="${y + b.H}" class="fp"/><line x1="${cx + w / 2 - 7}" y1="${y}" x2="${cx + w / 2 - 7}" y2="${y + b.H}" class="fp"/>` + ftext(fwrap(t, 30), cx, y + b.H / 2) };
+}
+// skok (break / continue): malý ovál s šipkou ven
+function nEnd(t) { const n = nTerm('→ ' + t); n.term = true; return n; }
+// větvení: podmínky pod sebou (Ne dolů), Ano doprava do větve, větve se sbíhají vpravo a vrací se pod podmínky
+function bChain2(items, els) {
+  const Ds = items.map(it => nDiamond(it.cond));
+  const dw = Math.max(...Ds.map(d => d.w)) / 2;
+  const aL = Math.max(20, ...items.map(it => it.block.empty ? 0 : it.block.L)), aR = Math.max(20, ...items.map(it => it.block.empty ? 0 : it.block.R));
+  const E = els && !els.block.empty ? els.block : null;
+  const ax = dw + 26 + aL, colX = Math.max(ax + aR + 18, E ? E.R + 18 : 0);
+  const rows = items.map((it, j) => Math.max(Ds[j].H, it.block.empty ? 0 : Ds[j].H / 2 + 16 + it.block.H + 14));
+  const L = Math.max(dw, E ? E.L : 0) + 4, R = colX + 6;
+  const H = rows.reduce((a, b) => a + b, 0) + FL.gap * (items.length - 1) + (E ? FL.gap + E.H : 0) + 30;
+  const allTerm = items.every(it => it.term) && els && els.term;
+  return { L, R, H, svg: (cx, y) => {
+    let s = '', yy = y, firstJoin = null; const ey = y + H, cy = ey - 12;
+    const join = yJ => { if (firstJoin === null) firstJoin = yJ; };
+    items.forEach((it, j) => {
+      const D = Ds[j], dy = yy + D.H / 2;
+      if (j) s += arrow(cx, Ds[j - 1].bottom, cx, yy) + lbl('Ne', cx + 5, Ds[j - 1].bottom + 13);
+      s += D.svg(cx, yy) + lbl('Ano', cx + D.w / 2 + 4, dy - 5);
+      if (it.block.empty) { s += path([[cx + D.w / 2, dy], [cx + colX, dy]]); join(dy); }
+      else {
+        const top = dy + 16;
+        s += pathA([[cx + D.w / 2, dy], [cx + ax, dy], [cx + ax, top]]) + it.block.svg(cx + ax, top);
+        if (!it.term) { const by = top + it.block.H; s += path([[cx + ax, by], [cx + ax, by + 8], [cx + colX, by + 8]]); join(by + 8); }
+      }
+      Ds[j].bottom = yy + D.H;
+      yy += rows[j] + FL.gap;
+    });
+    const lb = Ds[Ds.length - 1].bottom, re = yy - FL.gap; const nlab = lbl('Ne', cx + 5, lb + 13);
+    if (E) { s += arrow(cx, lb, cx, re + FL.gap) + nlab + E.svg(cx, re + FL.gap); if (!els.term) s += path([[cx, re + FL.gap + E.H], [cx, ey]]); }
+    else s += path([[cx, lb], [cx, ey]]) + nlab;
+    if (firstJoin !== null) s += path([[cx + colX, firstJoin], [cx + colX, cy]]) + pathA([[cx + colX, cy], [cx, cy]]);
+    return s;
+  }, term: allTerm };
+}
+function algFlowHtml(A) {
+  const one = (title, list, endT) => {
+    const all = bSeq([nTerm(title), flowOf(list), ends(list) ? null : nTerm(endT)].filter(b => b && !b.empty));
+    const m = 14, W = Math.ceil(all.L + all.R + 2 * m), H = Math.ceil(all.H + 2 * m);
+    return `<svg class="fsvg" viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="Vývojový diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>${all.svg(m + all.L, m)}</svg>`;
+  };
+  let h = A.main.length ? one('Start', A.main, 'Konec') : '';
+  A.subs.forEach(s => { h += `<p class="lbl sub">${s.isHandler ? '' : 'Podprogram '}${aesc(subTitle(s))}</p>` + one(s.isHandler ? s.name : s.name, s.body, 'Návrat'); });
+  return h;
+}
+
+// kroky nejvyšší úrovně jako text (pro skládačku v teorii)
+function algTopK(list) { const t = algTop(list); return list.map((n, i) => ({ k: n.k === 'io' ? (n.read ? 'read' : 'out') : n.k, t: t[i] })); }
+function algTop(list) {
+  return list.map(n => n.k === 'if' ? `Pokud ${pretty(n.br[0].cond)}${n.br.length > 1 || n.els ? ' … jinak …' : ' …'}` : n.k === 'while' ? `Dokud ${pretty(n.cond)} opakuj …` : n.k === 'for' ? forText(n) + ' …' : n.k === 'foreach' ? `Pro každý prvek ${n.v} z ${pretty(n.coll)} …` : n.k === 'do' ? `Opakuj … dokud ${pretty(n.cond)}` : n.k === 'try' ? 'Zkus … při chybě …' : n.k === 'using' ? `Otevři ${pretty(n.res)} …` : nodeText(n));
+}
+// pro úlohu: algoritmus z konzolového řešení (WinForms úlohy z kódu formuláře)
+function algFor(t, p) { return algOf(buildSolution(t, p, t.isWin ? 'win' : 'top').code); }
+
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4677,7 +5061,8 @@ function card(item, i, lib, si = i) {
   const p = params(t, item.v);
   const cats = catsOf(t, p);
   const sc = score(t);
-  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '');
+  const best = store.get('times', {})[t.id];
+  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '') + (best ? `<span class="pill" title="Tvůj nejlepší čas">⏱ ${fmtTime(best)}</span>` : '');
   const tags = cats.filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('');
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
@@ -4871,12 +5256,8 @@ const LEGEND = '<p class="legend">' +
   '<span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" class="fs"/></svg>operace</span>' +
   '<span><svg width="26" height="14"><polygon points="6,1 25,1 20,13 1,13" class="fs"/></svg>vstup / výstup</span>' +
   '<span><svg width="26" height="16"><polygon points="13,1 25,8 13,15 1,8" class="fs"/></svg>podmínka (cyklus = podmínka + šipka zpět)</span></p>';
-function algHtml(t, p) {
-  const steps = val(t.a, p).concat(['Konec']);
-  const groups = [];
-  steps.forEach(s => { if (/^\s+/.test(s) && groups.length) groups[groups.length - 1].kids.push(s.trim()); else groups.push({ s, kids: [] }); });
-  return '<ol class="alg">' + groups.map(g => `<li>${esc(g.s)}${g.kids.length ? '<ul>' + g.kids.map(k => `<li>${esc(k)}</li>`).join('') + '</ul>' : ''}</li>`).join('') + '</ol>';
-}
+// kroky i diagram se počítají z kódu řešení (alg.js)
+function algHtml(t, p) { return algStepsHtml(algFor(t, p)); }
 
 // ---------- detail úlohy ----------
 let detailKey = null;
@@ -4887,7 +5268,7 @@ function openDetail(id, v, key) {
   const ex = t.ex ? val(t.ex, p) : '';
   const cats = catsOf(t, p).filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x)));
   const conv = st.mode === 'win' && !t.isWin;
-  const steps = val(t.a, p).concat(['Konec']);
+  const A = algFor(t, p);
   const d = $('#detail');
   delete d.dataset.proj; delete d.dataset.profile;
   d.dataset.id = id; d.dataset.v = v; d.dataset.key = key || '';
@@ -4900,22 +5281,63 @@ function openDetail(id, v, key) {
     ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
     <div class="acts">
       <button class="btn sm" data-act="cz">Kopírovat zadání</button>
-      <button class="btn sm" data-act="re">Jiná varianta</button>
+      <button class="btn sm" data-act="re">Jiná varianta <kbd>N</kbd></button>
+      <button class="btn sm sw${sw.id === id ? ' on' : ''}" data-act="sw" title="Změř si, jak dlouho ti úloha trvá – zastaví se, až zaškrtneš Hotovo">⏱ <span>${sw.id === id ? fmtTime((Date.now() - sw.start) / 1000) : 'Stopky'}</span></button>
       <label class="done-l"><input type="checkbox" data-act="done" ${st.done.has(id) ? 'checked' : ''}>Hotovo</label>
     </div>
-    <h3 class="dsec">Algoritmus</h3>
-    <div class="algwrap"><div><p class="lbl">Vývojový diagram</p><div class="flow">${flowSvg(steps)}</div>${LEGEND}</div><div><p class="lbl">Kroky</p>${algHtml(t, p)}</div></div>
-    <h3 class="dsec">Řešení</h3>
-    <button class="btn sm" data-act="sol" aria-expanded="false">Zobrazit řešení</button>
-    <div class="panel" data-panel="sol" hidden></div>`;
+    <h3 class="dsec">Algoritmus <kbd>A</kbd></h3>
+    ${veil('alg', 'Zobrazit algoritmus', `<div class="algwrap"><div><p class="lbl">Vývojový diagram</p><div class="flow">${algFlowHtml(A)}</div>${LEGEND}</div><div><p class="lbl">Kroky</p>${algStepsHtml(A)}</div></div>`)}
+    <h3 class="dsec">Řešení <kbd>R</kbd></h3>
+    ${veil('sol', 'Zobrazit řešení', solHtml(t, p))}`;
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
+}
+
+// ---------- stopky k úloze ----------
+const fmtTime = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+const sw = { id: null, start: 0, timer: 0 };
+function swTick() { const b = $('#detail .sw span'); if (b && $('#detail').dataset.id === sw.id) b.textContent = fmtTime((Date.now() - sw.start) / 1000); }
+function swToggle(id) {
+  clearInterval(sw.timer);
+  if (sw.id === id) { sw.id = null; const b = $('#detail .sw'); if (b) { b.classList.remove('on'); b.querySelector('span').textContent = 'Stopky'; } return; }
+  sw.id = id; sw.start = Date.now(); sw.timer = setInterval(swTick, 500);
+  const b = $('#detail .sw'); if (b) { b.classList.add('on'); swTick(); }
+}
+function swFinish(id) {
+  if (sw.id !== id) return;
+  const sec = Math.round((Date.now() - sw.start) / 1000); clearInterval(sw.timer); sw.id = null;
+  const times = store.get('times', {}); const prev = times[id];
+  if (!prev || sec < prev) { times[id] = sec; store.set('times', times); }
+  toast(`<small>Hotovo za ${fmtTime(sec)}</small><b>${!prev ? 'První čas zapsán' : sec < prev ? 'Nový osobní rekord!' : 'Rekord je ' + fmtTime(prev)}</b>`, true);
+  const b = $('#detail .sw'); if (b) { b.classList.remove('on'); b.querySelector('span').textContent = fmtTime(sec); }
+}
+
+// rozmazaný obsah, který se po kliknutí animovaně odkryje
+const veil = (k, label, html) => `<div class="veil" data-veil="${k}"><div class="veil-c" aria-hidden="true" inert>${html}</div><button class="veil-b" data-act="unveil"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>${label}</button></div>`;
+function unveil(v) {
+  if (!v || v.classList.contains('open')) return;
+  const c = v.querySelector('.veil-c');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) {
+    // diagram se „nakreslí“ shora dolů, kroky a řádky kódu najíždějí postupně
+    v.querySelectorAll('.fsvg').forEach(svg => {
+      const H = svg.viewBox.baseVal.height || 1;
+      svg.querySelectorAll('line, polyline').forEach(el => { const len = el.getTotalLength ? el.getTotalLength() : 100; const y = el.getBBox().y; el.style.setProperty('--len', len); el.style.setProperty('--d', (y / H * 1.1).toFixed(3) + 's'); el.classList.add('dr'); });
+      svg.querySelectorAll('rect, polygon, text').forEach(el => { const y = el.getBBox ? el.getBBox().y : 0; el.style.setProperty('--d', (y / H * 1.1).toFixed(3) + 's'); el.classList.add('pop'); });
+    });
+    v.querySelectorAll('.alg li').forEach((el, i) => { el.style.setProperty('--d', Math.min(i * 0.035, 1.2) + 's'); el.classList.add('slide'); });
+    v.querySelectorAll('.codebox code').forEach(code => { code.innerHTML = code.innerHTML.split('\n').map((l, i) => `<span class="cl" style="--d:${Math.min(i * 0.018, 1.1)}s">${l}</span>`).join('\n'); });
+  }
+  c.removeAttribute('inert'); c.removeAttribute('aria-hidden');
+  v.classList.add('open');
 }
 
 async function handleAct(btn, root, inDetail) {
   const t = byId(root.dataset.id); const v = +root.dataset.v; const p = params(t, v);
   const act = btn.dataset.act; const key = root.dataset.key;
   if (act === 'close') { $('#detail').close(); return; }
+  if (act === 'unveil') { unveil(btn.closest('.veil')); return; }
+  if (act === 'sw') { swToggle(root.dataset.id); return; }
   if (act === 'alg' || act === 'sol') {
     const panel = root.querySelector(`[data-panel="${act}"]`);
     const open = panel.hidden;
@@ -4948,6 +5370,7 @@ function setDone(root, checked) {
   const id = root.dataset.id;
   const before = xpTotal();
   checked ? st.done.add(id) : st.done.delete(id); store.set('done', [...st.done]);
+  if (checked) swFinish(id);
   if (checked) addActivity('t:' + id);
   gained(before);
   renderStats();
@@ -4975,6 +5398,13 @@ $('#detail').addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn || btn.tagName === 'INPUT') return;
   if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
+});
+// zkratky v detailu: A = algoritmus, R = řešení, N = jiná varianta
+$('#detail').addEventListener('keydown', e => {
+  const d = $('#detail'); if (d.dataset.profile || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'r') { const v = d.querySelector(`.veil[data-veil="${k === 'a' ? 'alg' : 'sol'}"]`); if (v) { e.preventDefault(); unveil(v); v.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+  else if (k === 'n' && !d.dataset.proj) { const b = d.querySelector('[data-act="re"]'); if (b) { e.preventDefault(); b.click(); } }
 });
 $('#detail').addEventListener('change', e => {
   const d = $('#detail');
@@ -5033,14 +5463,14 @@ function openProject(id) {
     <h3 class="dsec">Bonus navíc</h3>
     <ul class="bonus">${pr.bonus.map(b => `<li>${b}</li>`).join('')}</ul>
     <h3 class="dsec">Vzorové řešení</h3>
-    <button class="btn sm" data-act="sol" aria-expanded="false">Zobrazit řešení</button>
-    <div class="panel" data-panel="sol" hidden></div>`;
+    ${veil('sol', 'Zobrazit řešení', solHtml(pr, pr.p))}`;
   if (!d.open) d.showModal();
   d.querySelector('.dbody').scrollTop = 0;
 }
 function projAct(btn, id) {
   const pr = projById(id); const act = btn.dataset.act;
   if (act === 'close') $('#detail').close();
+  else if (act === 'unveil') unveil(btn.closest('.veil'));
   else if (act === 'pcz') copyText(projComment(pr), btn, btn.textContent);
   else if (act === 'copy') copyText(buildSolution(pr, pr.p, st.mode).code, btn, 'Kopírovat');
   else if (act === 'sol') {
