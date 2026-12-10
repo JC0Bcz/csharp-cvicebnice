@@ -160,7 +160,7 @@ function card(item, i, lib, si = i) {
   const cats = catsOf(t, p);
   const sc = score(t);
   const best = store.get('times', {})[t.id];
-  const combo = (sc >= 2 ? `<span class="pill combo">Kombinace</span>` : '') + (best ? `<span class="pill" title="Tvůj nejlepší čas">⏱ ${fmtTime(best)}</span>` : '');
+  const combo = (t.ws ? '<span class="pill ws">Pracovní list</span>' : '') + (sc >= 2 && !t.ws ? `<span class="pill combo">Kombinace</span>` : '') + (best ? `<span class="pill" title="Tvůj nejlepší čas">⏱ ${fmtTime(best)}</span>` : '');
   const tags = cats.filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('');
   const ex = t.ex ? val(t.ex, p) : '';
   const isDone = st.done.has(t.id);
