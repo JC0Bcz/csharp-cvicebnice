@@ -169,7 +169,7 @@ function card(item, i, lib, si = i) {
   return `<article class="task" tabindex="0" title="Klikni pro detail" data-key="${key}" data-id="${t.id}" data-v="${item.v}">
   <div class="th"><h3>${lib ? '' : (i + 1) + '. '}${esc(val(t.t, p))}${t.ne ? '<span class="star" title="Úloha s konkrétními pravidly z praxe">★</span>' : ''}</h3><span class="num" title="Šablona a číslo varianty">#${item.v + 1}</span></div>
   <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${combo}${tags}</div>
-  <p class="z">${val(t.z, p)}</p>
+  <div class="z">${val(t.z, p)}</div>
   ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
   ${(() => { const c = lib ? '' : challengeFor(t, p, item.v); return c ? `<p class="chal"><b>Výzva navíc:</b> ${esc(c)}</p>` : ''; })()}
   ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
@@ -194,7 +194,7 @@ function fixCard(item, i, si) {
   return `<article class="task" data-kind="fix" data-key="${key}" data-id="${t.id}" data-v="${item.v}" data-m="${item.m}">
   <div class="th"><h3>${i + 1}. Oprav chybu: ${esc(val(t.t, p))}${t.ne ? '<span class="star" title="Úloha s konkrétními pravidly z praxe">★</span>' : ''}</h3><span class="num">#${item.v + 1}</span></div>
   <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span><span class="pill fix">Oprav kód</span></div>
-  <p class="z"><b>Program má řešit:</b> ${val(t.z, p)}</p>
+  <div class="z"><b>Program má řešit:</b> ${val(t.z, p)}</div>
   <p class="z">Kód se přeloží, ale v jednom řádku je chyba, takže nedělá, co má. Najdi ji, oprav a vysvětli, co by se stalo.</p>
   <div class="codebox"><div class="cbar"><span>${st.mode === 'win' ? 'Form1.cs' : 'Program.cs'} (s chybou)</span><button data-act="copyfix">Kopírovat</button></div><pre><code>${hl(mu.code)}</code></pre></div>
   <p class="fixhint" data-panel="fh" hidden></p>
@@ -332,7 +332,7 @@ $('#search').addEventListener('input', e => { st.q = e.target.value; st.libShown
 // ---------- zadání jako komentář ----------
 function taskComment(t, p) {
   const tmp = document.createElement('div');
-  tmp.innerHTML = val(t.z, p).replace(/<br\s*\/?>/g, '\n');
+  tmp.innerHTML = val(t.z, p).replace(/<br\s*\/?>/g, '\n').replace(/<li>/g, '\n- ').replace(/<h4>/g, '\n\n').replace(/<\/h4>/g, ':').replace(/<\/ul>/g, '\n').replace(/<summary>[\s\S]*?<\/summary>/g, '\nUkázka výstupu:\n');
   const text = tmp.textContent;
   const wrap = (line, w = 90) => { const out = []; let cur = ''; for (const word of line.split(' ')) { if ((cur + ' ' + word).trim().length > w) { out.push(cur.trim()); cur = word; } else cur += ' ' + word; } if (cur.trim()) out.push(cur.trim()); return out; };
   const lines = [`${val(t.t, p)} (${DIFF[t.d].toLowerCase()})`, 'Kategorie: ' + catsOf(t, p).filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => CAT[c].name).join(', '), ''];
@@ -374,7 +374,7 @@ function openDetail(id, v, key) {
     <div class="dhead"><div><h2>${esc(val(t.t, p))}</h2>
       <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${score(t) >= 2 ? '<span class="pill combo">Kombinace</span>' : ''}${cats.map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('')}</div></div>
       <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
-    <p class="z">${val(t.z, p)}</p>
+    <div class="z">${val(t.z, p)}</div>
     ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
     ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
     <div class="acts">
@@ -482,7 +482,7 @@ $('#list').addEventListener('click', e => {
   const art = e.target.closest('.task'); if (!art) return;
   const btn = e.target.closest('[data-act]');
   if (btn) { if (btn.tagName !== 'INPUT') handleAct(btn, art, false); return; }
-  if (e.target.closest('a, label, .panel, input')) return;
+  if (e.target.closest('a, label, .panel, input, details')) return;
   if (getSelection().toString()) return;
   if (art.dataset.kind === 'fix') return;
   openDetail(art.dataset.id, +art.dataset.v, art.dataset.key);

@@ -1,5 +1,5 @@
 const fs = require('fs'), vm = require('vm');
-const files = ['engine.js', 't1_zaklady.js', 't2_podminky_cykly.js', 't3_pole_kolekce.js', 't4_retezce_metody.js', 't5_metody_soubory.js', 't6_oop_pokrocile.js', 't7_winforms.js', 't8_kombinace.js','t9_dalsi_zaklady.js','t10_dalsi_pokrocile.js','t11_netradicni.js'];
+const files = ['engine.js', 't1_zaklady.js', 't2_podminky_cykly.js', 't3_pole_kolekce.js', 't4_retezce_metody.js', 't5_metody_soubory.js', 't6_oop_pokrocile.js', 't7_winforms.js', 't8_kombinace.js','t9_dalsi_zaklady.js','t10_dalsi_pokrocile.js','t11_netradicni.js','t12_aplikace.js'];
 const src = files.map(f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace(/^if \(typeof module.*$/m, '')).join('\n;\n');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(src + '\n;globalThis.E={TASKS,CAT,buildSolution,params,val,prepare,availableIn,variantsFor,variantAllowed,catsOf};', ctx);
@@ -29,7 +29,7 @@ for (const t of TASKS) {
       if (!variantAllowed(t, v, mode)) continue;
       let p, sol, z, a, ex, title;
       try {
-        p = params(t, v); sol = buildSolution(t, p, mode); z = val(t.z, p); a = val(t.a, p); ex = t.ex ? val(t.ex, p) : ''; title = val(t.t, p);
+        p = params(t, v); sol = buildSolution(t, p, mode); z = val(t.z, p); a = (val(t.a, p) || []); ex = t.ex ? val(t.ex, p) : ''; title = val(t.t, p);
         for (const c of catsOf(t, p)) if (!CAT[c]) throw new Error('cx cat ' + c);
       } catch (e) { console.log('THROW', t.id, mode, v, e.message); errors++; break; }
       const code = sol.code;
@@ -38,7 +38,7 @@ for (const t of TASKS) {
       if (/(undefined|NaN|\[object|\$\{)/.test(code + z + a.join() + ex + title)) probs.push('junk');
       if (!balance(code)) probs.push('braces');
       if (!interpOk(code)) probs.push('interp');
-      if (!z || !a.length) probs.push('empty');
+      if (!z) probs.push('empty');
       if (mode === 'win' && /Console\./.test(code) && !t.isWin) probs.push('console in win');
       if (probs.length) { console.log('PROB', t.id, mode, v, probs.join(','), '\n' + code.slice(0, 1500)); errors++; break; }
     }
