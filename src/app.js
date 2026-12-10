@@ -131,28 +131,6 @@ function mutate(code, seed) {
   lines[c.i] = orig.slice(0, c.at) + c.to + orig.slice(c.at + c.len);
   return { code: lines.join('\n'), line: c.i, orig, bad: lines[c.i], hint: c.hint };
 }
-const CHAL = [
-  [/for \(/, 'přepiš řešení tak, aby místo cyklu for používalo while.'],
-  [/else if[\s\S]*else if/, 'přepiš řetěz if – else if na switch (nebo switch výraz).'],
-  [/Convert\.To(Int32|Double)\(Console/, 'ošetři neplatný vstup pomocí TryParse, ať program nespadne.'],
-  [/int\[\] \w+ = \{/, 'nenech data napevno v poli – načti je od uživatele.'],
-  [/^(?![\s\S]*static )[\s\S]{450,}/, 'rozděl řešení aspoň do dvou vlastních metod.'],
-  [/Console\.ReadLine/, 'na konci se zeptej „Znovu? (a/n)“ a celý program opakuj v cyklu.'],
-  [/Math\.(Pow|Max|Min|Abs)/, 'zvládni to bez třídy Math – vlastním výpočtem.'],
-  [/\.Sort\(|OrderBy/, 'seřaď data vlastním algoritmem (třeba bubble sort) místo vestavěné metody.'],
-  [/List</, 'zkus to vyřešit bez Listu, jen s polem.'],
-  [/:F2/, 'přidej do výpisu jednotky a zarovnej čísla do sloupců ({x,10:F2}).'],
-  [/while \(/, 'zkus to vyřešit cyklem for nebo do-while.'],
-  [/string\.Join/, 'vypiš výsledek vlastním cyklem místo string.Join.'],
-];
-function challengeFor(t, p, v) {
-  if (t.isWin) return '';
-  const code = buildSolution(t, p, 'top').code;
-  let ok = CHAL.filter(([re]) => re.test(code));
-  if (!ok.length && /Console\.WriteLine/.test(code)) ok = [[0, 'výsledky vypiš barevně (Console.ForegroundColor) a hezky zarovnané.']];
-  return ok.length ? ok[hashStr(t.id + v) % ok.length][1] : '';
-}
-
 function card(item, i, lib, si = i) {
   if (item.kind === 'fix') return fixCard(item, i, si);
   const t = byId(item.id); if (!t) return '';
@@ -171,7 +149,7 @@ function card(item, i, lib, si = i) {
   <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${combo}${tags}</div>
   <div class="z">${val(t.z, p)}</div>
   ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
-  ${(() => { const c = lib ? '' : challengeFor(t, p, item.v); return c ? `<p class="chal"><b>Výzva navíc:</b> ${esc(c)}</p>` : ''; })()}
+  ${t.rz ? `<p class="chal"><b>Rozšíření:</b> ${esc(val(t.rz, p))}</p>` : ''}
   ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
   <div class="acts">
     <button class="btn sm" data-act="alg" aria-expanded="false">Algoritmus</button>
@@ -338,6 +316,7 @@ function taskComment(t, p) {
   const lines = [`${val(t.t, p)} (${DIFF[t.d].toLowerCase()})`, 'Kategorie: ' + catsOf(t, p).filter(c => !BASICS.includes(c) || t.c.every(x => BASICS.includes(x))).map(c => CAT[c].name).join(', '), ''];
   text.split('\n').forEach(l => lines.push(...wrap(l)));
   if (t.ex) { lines.push(''); lines.push(...wrap('Příklad: ' + val(t.ex, p))); }
+  if (t.rz) { lines.push(''); lines.push(...wrap('Rozšíření: ' + val(t.rz, p))); }
   return '/*\n' + lines.map(l => l ? ' * ' + l : ' *').join('\n') + '\n */\n';
 }
 async function copyText(text, btn, label) {
@@ -375,6 +354,7 @@ function openDetail(id, v, key) {
       <div class="meta"><span class="pill"><span class="dot d${t.d}"></span>${DIFF[t.d]}</span>${score(t) >= 2 ? '<span class="pill combo">Kombinace</span>' : ''}${cats.map(c => `<a class="pill c" href="${CAT[c].url}" target="_blank" rel="noopener">${esc(CAT[c].name)}</a>`).join('')}</div></div>
       <button class="x" data-act="close" aria-label="Zavřít">✕</button></div>
     <div class="z">${val(t.z, p)}</div>
+    ${t.rz ? `<p class="chal"><b>Rozšíření:</b> ${esc(val(t.rz, p))}</p>` : ''}
     ${ex ? `<p class="ex"><b>Příklad:</b> ${esc(ex)}</p>` : ''}
     ${conv ? '<p class="note">Vstupy z TextBoxů, výstup do víceřádkového TextBoxu.</p>' : ''}
     <div class="acts">

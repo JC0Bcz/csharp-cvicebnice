@@ -4,6 +4,263 @@ const WS = o => `<p>${o.intro}</p>${o.table || ''}${o.rules ? `<h4>Pravidla</h4>
 const tbl = (head, rows) => `<table class="wst"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 const WSL = o => NE(Object.assign({ ws: 1, d: 3 }, o));
 const WSW = o => add(Object.assign({ ws: 1, ne: 1, d: 3 }, o));
+const PARK_TY = `enum CarType
+{
+    Basic,
+    Elektro,
+    Pickup,
+    Blocked
+}
+
+class Vehicle
+{
+    public string Owner { get; }
+    public string Spz { get; }
+    public CarType Type { get; }
+
+    public Vehicle(string owner, string spz, CarType type)
+    {
+        bool letter = false, digit = false;
+        foreach (char c in spz)
+        {
+            if (char.IsLetter(c)) letter = true;
+            if (char.IsDigit(c)) digit = true;
+        }
+        if (spz.Length != 7 || !letter || !digit)
+            throw new ArgumentException("SPZ musí mít 7 znaků, aspoň jedno písmeno a jednu číslici.");
+        Owner = owner;
+        Spz = spz.ToUpper();
+        Type = type;
+    }
+
+    public Vehicle(CarType type)
+    {
+        Owner = "";
+        Spz = "BLOKACE";
+        Type = type;
+    }
+
+    public virtual int Price()
+    {
+        return Type == CarType.Blocked ? 0 : 80;
+    }
+}
+
+class ElectricCar : Vehicle
+{
+    public int ChargingHours { get; }
+
+    public ElectricCar(string owner, string spz, int chargingHours) : base(owner, spz, CarType.Elektro)
+    {
+        ChargingHours = chargingHours;
+    }
+
+    public override int Price()
+    {
+        return 30;
+    }
+}
+
+class Van : Vehicle
+{
+    public double Payload { get; }
+
+    public Van(string owner, string spz, double payload) : base(owner, spz, CarType.Pickup)
+    {
+        Payload = payload;
+    }
+
+    public override int Price()
+    {
+        return 100;
+    }
+}
+
+class ParkingHouse
+{
+    private Vehicle?[] spots;
+    public int Capacity { get { return spots.Length; } }
+    public int Income { get; private set; }
+
+    public ParkingHouse(int capacity)
+    {
+        spots = new Vehicle?[capacity];
+    }
+
+    private void CheckNumber(int number)
+    {
+        if (number < 1 || number > Capacity)
+            throw new ArgumentException($"Místo musí být 1 až {Capacity}.");
+    }
+
+    public bool IsOccupied(int number)
+    {
+        CheckNumber(number);
+        return spots[number - 1] != null;
+    }
+
+    public void Park(int number, Vehicle vehicle)
+    {
+        if (IsOccupied(number))
+            throw new InvalidOperationException($"Místo {number} je obsazené.");
+        spots[number - 1] = vehicle;
+    }
+
+    public int Park(Vehicle vehicle)
+    {
+        for (int i = 0; i < spots.Length; i++)
+        {
+            if (spots[i] == null)
+            {
+                spots[i] = vehicle;
+                return i + 1;
+            }
+        }
+        throw new InvalidOperationException("Parkoviště je plné.");
+    }
+
+    public void Block(int number)
+    {
+        Park(number, new Vehicle(CarType.Blocked));
+    }
+
+    public void Unblock(int number)
+    {
+        if (!IsOccupied(number) || spots[number - 1]!.Type != CarType.Blocked)
+            throw new InvalidOperationException($"Místo {number} není zablokované.");
+        spots[number - 1] = null;
+    }
+
+    public Vehicle Unpark(int number)
+    {
+        if (!IsOccupied(number))
+            throw new InvalidOperationException($"Místo {number} je prázdné.");
+        Vehicle vehicle = spots[number - 1]!;
+        spots[number - 1] = null;
+        Income += vehicle.Price();
+        return vehicle;
+    }
+
+    public string Occupancy()
+    {
+        int used = 0;
+        foreach (Vehicle? v in spots)
+        {
+            if (v != null)
+                used++;
+        }
+        return $"{used}/{Capacity}";
+    }
+
+    public string FreeSpots()
+    {
+        string text = "";
+        for (int i = 0; i < spots.Length; i++)
+        {
+            if (spots[i] == null)
+                text += (i + 1) + " ";
+        }
+        return text.Trim();
+    }
+
+    public string ListVehicles()
+    {
+        string text = "";
+        for (int i = 0; i < spots.Length; i++)
+        {
+            string spot = spots[i] == null ? "volno" : spots[i]!.Spz;
+            text += $"{i + 1}: {spot}" + Environment.NewLine;
+        }
+        return text.TrimEnd();
+    }
+}`;
+const BOOK_TY = `class Book
+{
+    public string Isbn { get; }
+    public string Region { get; }
+    public string Name { get; }
+
+    public Book(string isbn, string region, string name)
+    {
+        Isbn = isbn;
+        Region = region;
+        Name = name;
+    }
+
+    public override string ToString()
+    {
+        return $"{Isbn} [{Region}] {Name}";
+    }
+}`;
+const ISBN_M = `static string Clean(string input)
+{
+    string text = input.Trim().ToUpper();
+    if (text.StartsWith("ISBN"))
+        text = text.Substring(4).Trim();
+    return text.Replace(' ', '-');
+}
+
+static string DigitsOf(string isbn)
+{
+    return Clean(isbn).Replace("-", "");
+}
+
+static bool IsValid(string isbn)
+{
+    string digits = DigitsOf(isbn);
+    if (digits.Length != 10)
+        return false;
+    int sum = 0;
+    for (int i = 0; i < 10; i++)
+    {
+        int value;
+        if (char.IsDigit(digits[i]))
+            value = digits[i] - '0';
+        else if (digits[i] == 'X' && i == 9)
+            value = 10;
+        else
+            return false;
+        sum += value * (10 - i);
+    }
+    return sum % 11 == 0;
+}
+
+static char CheckChar(string digits)
+{
+    int sum = 0;
+    for (int i = 0; i < 9; i++)
+        sum += (digits[i] - '0') * (10 - i);
+    int check = (11 - sum % 11) % 11;
+    return check == 10 ? 'X' : (char)('0' + check);
+}
+
+static string RegionOf(string isbn)
+{
+    switch (Clean(isbn).Split('-')[0])
+    {
+        case "0":
+        case "1":
+            return "ENG";
+        case "2":
+            return "FRA";
+        case "3":
+            return "GER";
+        case "4":
+            return "JAP";
+        case "5":
+            return "RUS";
+        case "7":
+            return "CHI";
+        case "80":
+            return "CZE";
+        case "83":
+            return "PLN";
+        case "915":
+            return "FIN";
+        default:
+            return "OTH";
+    }
+}`;
 
 // ---------------------------------------------------------------- BMI metodikou MVP (podle pracovního listu)
 WSL({ id: 'ws-bmi', c: ['metody', 'struct', 'podminky', 'vstup'], cx: () => ['operatory'], d: 2, t: 'Pracovní list: BMI po iteracích',
@@ -139,93 +396,8 @@ WSL({ id: 'ws-isbn', c: ['retezce', 'kolekce', 'tridy', 'podminky', 'cykly'], cx
       ['seznam knih', ['Volba 3 přidá knihu do <code>List</code> (platné ISBN, neprázdný název, region z ISBN). Stejné ISBN nejde vložit dvakrát.', 'Volba 4 vypíše knihy.']],
       ['odstranění a ošetření', ['Volba 5 odebere knihu podle ISBN po potvrzení a/n; když v seznamu není, uživatel je informován.', 'Aplikace nikdy nespadne a neukáže neplatnou informaci.']]],
     ext: ['Export seznamu do CSV (hlavička <code>ISBN;region;název</code>, oddělovač středník).', 'Import z CSV – nevalidní řádky přeskoč a ohlas.'] }),
-  ty: () => `class Book
-{
-    public string Isbn { get; }
-    public string Region { get; }
-    public string Name { get; }
-
-    public Book(string isbn, string region, string name)
-    {
-        Isbn = isbn;
-        Region = region;
-        Name = name;
-    }
-
-    public override string ToString()
-    {
-        return $"{Isbn} [{Region}] {Name}";
-    }
-}`,
-  m: () => `static string Clean(string input)
-{
-    string text = input.Trim().ToUpper();
-    if (text.StartsWith("ISBN"))
-        text = text.Substring(4).Trim();
-    return text.Replace(' ', '-');
-}
-
-static string DigitsOf(string isbn)
-{
-    return Clean(isbn).Replace("-", "");
-}
-
-static bool IsValid(string isbn)
-{
-    string digits = DigitsOf(isbn);
-    if (digits.Length != 10)
-        return false;
-    int sum = 0;
-    for (int i = 0; i < 10; i++)
-    {
-        int value;
-        if (char.IsDigit(digits[i]))
-            value = digits[i] - '0';
-        else if (digits[i] == 'X' && i == 9)
-            value = 10;
-        else
-            return false;
-        sum += value * (10 - i);
-    }
-    return sum % 11 == 0;
-}
-
-static char CheckChar(string digits)
-{
-    int sum = 0;
-    for (int i = 0; i < 9; i++)
-        sum += (digits[i] - '0') * (10 - i);
-    int check = (11 - sum % 11) % 11;
-    return check == 10 ? 'X' : (char)('0' + check);
-}
-
-static string RegionOf(string isbn)
-{
-    switch (Clean(isbn).Split('-')[0])
-    {
-        case "0":
-        case "1":
-            return "ENG";
-        case "2":
-            return "FRA";
-        case "3":
-            return "GER";
-        case "4":
-            return "JAP";
-        case "5":
-            return "RUS";
-        case "7":
-            return "CHI";
-        case "80":
-            return "CZE";
-        case "83":
-            return "PLN";
-        case "915":
-            return "FIN";
-        default:
-            return "OTH";
-    }
-}`,
+  ty: () => BOOK_TY,
+  m: () => ISBN_M,
   k: () => `List<Book> books = new List<Book>();
 bool running = true;
 while (running)
@@ -323,176 +495,14 @@ while (running)
 WSL({ id: 'ws-parkoviste', c: ['tridy', 'dedicnost', 'struct', 'pole', 'podminky'], cx: () => ['vyjimky', 'cykly'], t: 'Pracovní list: parkovací dům',
   p: { cap: [3, 5, 7] },
   z: p => WS({ intro: `Aplikace na procvičení probraných konstrukcí a OOP v menší aplikaci – pole, cykly, if-else, enum, switch-case, vstup a výstup. Parkovací dům má určitý počet míst. Co není přesně určeno, navrhni podle sebe. Ovládání je menu v konzoli (ve škole se dělá i jako formulář s tlačítky).`,
-    table: tbl(['Třída', 'Předek', 'Atributy', 'Metody'], [['Parkoviste', '–', 'Kapacita, pole míst, příjem', 'VypisVozidel(), Zaparkuj(cislo, vozidlo), Zaparkuj(vozidlo), Vyparkuj(cislo), JeMistoObsazene(cislo), Obsazenost(), VolnaMista(), Zablokuj(cislo)'], ['Vozidlo', '–', 'Majitel, SPZ, Typ', 'Cena'], ['Elektromobil', 'Vozidlo', 'Doba nabíjení', ''], ['Dodavka', 'Vozidlo', 'Nosnost korby', '']]),
+    table: tbl(['Třída', 'Předek', 'Atributy', 'Metody'], [['Parkoviste', '–', 'Kapacita, pole míst, příjem', 'VypisVozidel(), Zaparkuj(cislo, vozidlo), Zaparkuj(vozidlo), Vyparkuj(cislo), JeMistoObsazene(cislo), Obsazenost(), VolnaMista(), Zablokuj(cislo), Odblokuj(cislo)'], ['Vozidlo', '–', 'Majitel, SPZ, Typ', 'Cena'], ['Elektromobil', 'Vozidlo', 'Doba nabíjení', ''], ['Dodavka', 'Vozidlo', 'Nosnost korby', '']]),
     rules: ['Parkoviště je <b>pole vozidel</b>, velikost je atribut třídy.', 'Parkování stojí: vozidlo 80 Kč, elektromobil 30 Kč, dodávka 100 Kč.', 'Typ vozidla je enum <code>CarType</code>: Basic, Elektro, Pickup (a později Blocked).', 'Platná SPZ má 7 znaků, aspoň jedno písmeno a jednu číslici – jinak konstruktor vyhodí výjimku.'],
     phases: [['základ', ['Deklaruj třídy podle tabulky. Implementuj VypisVozidel (jen SPZ), Zaparkuj(cislo, vozidlo) a Vyparkuj(cislo).', `Po spuštění vznikne parkoviště s kapacitou ${p.cap} a na něm dvě zaparkovaná vozidla.`]],
       ['informace', ['JeMistoObsazene, Obsazenost (např. 2/5), VolnaMista a příjem z parkování (připisuje se při vyparkování).', 'Volba pro reset parkoviště s novou kapacitou.']],
       ['blokace a první volné', ['Přidej typ Blocked a konstruktor Vozidla jen s typem. Zablokuj(cislo) zaparkuje „blokaci“.', 'Zaparkuj(vozidlo) dá vozidlo na první volné místo.']],
       ['validace', ['Ošetři všechny vstupy (čísla míst mimo rozsah, obsazené místo, špatná SPZ) – ideálně try-catch.']]],
     ext: ['Elektromobil platí místo pevné ceny 10 Kč za každou hodinu nabíjení.'] }),
-  ty: () => `enum CarType
-{
-    Basic,
-    Elektro,
-    Pickup,
-    Blocked
-}
-
-class Vehicle
-{
-    public string Owner { get; }
-    public string Spz { get; }
-    public CarType Type { get; }
-
-    public Vehicle(string owner, string spz, CarType type)
-    {
-        bool letter = false, digit = false;
-        foreach (char c in spz)
-        {
-            if (char.IsLetter(c)) letter = true;
-            if (char.IsDigit(c)) digit = true;
-        }
-        if (spz.Length != 7 || !letter || !digit)
-            throw new ArgumentException("SPZ musí mít 7 znaků, aspoň jedno písmeno a jednu číslici.");
-        Owner = owner;
-        Spz = spz.ToUpper();
-        Type = type;
-    }
-
-    public Vehicle(CarType type)
-    {
-        Owner = "";
-        Spz = "BLOKACE";
-        Type = type;
-    }
-
-    public virtual int Price()
-    {
-        return Type == CarType.Blocked ? 0 : 80;
-    }
-}
-
-class ElectricCar : Vehicle
-{
-    public int ChargingHours { get; }
-
-    public ElectricCar(string owner, string spz, int chargingHours) : base(owner, spz, CarType.Elektro)
-    {
-        ChargingHours = chargingHours;
-    }
-
-    public override int Price()
-    {
-        return 30;
-    }
-}
-
-class Van : Vehicle
-{
-    public double Payload { get; }
-
-    public Van(string owner, string spz, double payload) : base(owner, spz, CarType.Pickup)
-    {
-        Payload = payload;
-    }
-
-    public override int Price()
-    {
-        return 100;
-    }
-}
-
-class ParkingHouse
-{
-    private Vehicle?[] spots;
-    public int Capacity { get { return spots.Length; } }
-    public int Income { get; private set; }
-
-    public ParkingHouse(int capacity)
-    {
-        spots = new Vehicle?[capacity];
-    }
-
-    private void CheckNumber(int number)
-    {
-        if (number < 1 || number > Capacity)
-            throw new ArgumentException($"Místo musí být 1 až {Capacity}.");
-    }
-
-    public bool IsOccupied(int number)
-    {
-        CheckNumber(number);
-        return spots[number - 1] != null;
-    }
-
-    public void Park(int number, Vehicle vehicle)
-    {
-        if (IsOccupied(number))
-            throw new InvalidOperationException($"Místo {number} je obsazené.");
-        spots[number - 1] = vehicle;
-    }
-
-    public int Park(Vehicle vehicle)
-    {
-        for (int i = 0; i < spots.Length; i++)
-        {
-            if (spots[i] == null)
-            {
-                spots[i] = vehicle;
-                return i + 1;
-            }
-        }
-        throw new InvalidOperationException("Parkoviště je plné.");
-    }
-
-    public void Block(int number)
-    {
-        Park(number, new Vehicle(CarType.Blocked));
-    }
-
-    public Vehicle Unpark(int number)
-    {
-        if (!IsOccupied(number))
-            throw new InvalidOperationException($"Místo {number} je prázdné.");
-        Vehicle vehicle = spots[number - 1]!;
-        spots[number - 1] = null;
-        Income += vehicle.Price();
-        return vehicle;
-    }
-
-    public string Occupancy()
-    {
-        int used = 0;
-        foreach (Vehicle? v in spots)
-        {
-            if (v != null)
-                used++;
-        }
-        return $"{used}/{Capacity}";
-    }
-
-    public string FreeSpots()
-    {
-        string text = "";
-        for (int i = 0; i < spots.Length; i++)
-        {
-            if (spots[i] == null)
-                text += (i + 1) + " ";
-        }
-        return text.Trim();
-    }
-
-    public string ListVehicles()
-    {
-        string text = "";
-        for (int i = 0; i < spots.Length; i++)
-        {
-            string spot = spots[i] == null ? "volno" : spots[i]!.Spz;
-            text += $"{i + 1}: {spot}" + Environment.NewLine;
-        }
-        return text.TrimEnd();
-    }
-}`,
+  ty: () => PARK_TY,
   k: p => `ParkingHouse parking = new ParkingHouse(${p.cap});
 parking.Park(1, new Vehicle("Novák", "1E23456", CarType.Basic));
 parking.Park(2, new ElectricCar("Malá", "2EL0001", 4));
@@ -1086,4 +1096,234 @@ while (running)
             break;
     }
 }`,
+});
+
+// ---------------------------------------------------------------- formulářové verze parkovacího domu a ISBN (ve škole se dělají jako WFA)
+WSW({ id: 'ws-parkoviste-win', c: ['komponenty', 'udalosti', 'tridy', 'dedicnost'], cx: () => ['struct', 'pole', 'vyjimky'], t: 'Pracovní list: parkovací dům (formulář)',
+  p: { cap: [3, 5, 7] },
+  z: p => WS({ intro: 'Formulářová aplikace představuje parkovací dům s určitým počtem míst. Procvičíš pole, cykly, if-else, enum, switch-case a OOP v menší aplikaci. Co není přesně určeno, navrhni podle sebe – výpisy dávej do Labelu. Funkce parkoviště se volají tlačítky.',
+    table: tbl(['Třída', 'Předek', 'Atributy', 'Metody'], [['Parkoviste', '–', 'Kapacita, pole míst, příjem', 'VypisVozidel(), Zaparkuj(cislo, vozidlo), Zaparkuj(vozidlo), Vyparkuj(cislo), JeMistoObsazene(cislo), Obsazenost(), VolnaMista(), Zablokuj(cislo), Odblokuj(cislo)'], ['Vozidlo', '–', 'Majitel, SPZ, Typ', 'Cena'], ['Elektromobil', 'Vozidlo', 'Doba nabíjení', ''], ['Dodavka', 'Vozidlo', 'Nosnost korby', '']]),
+    rules: ['Parkoviště je <b>pole vozidel</b>, velikost je atribut třídy.', 'Parkování stojí: vozidlo 80 Kč, elektromobil 30 Kč, dodávka 100 Kč.', 'Typ vozidla je enum <code>CarType</code>: Basic, Elektro, Pickup (později Blocked).', 'Platná SPZ má 7 znaků, aspoň jedno písmeno a jednu číslici.', 'Komponenty jsou přejmenované podle použití – žádné button1, textBox2.', 'Po úspěšné akci se pole formuláře vymažou. Aplikace nikdy neukazuje nepravdivý stav.'],
+    phases: [['základ', ['Deklaruj třídy podle tabulky. Implementuj VypisVozidel (jen SPZ), Zaparkuj(cislo, vozidlo) a Vyparkuj(cislo).', `Při spuštění se vytvoří parkoviště s kapacitou ${p.cap}. Vyzkoušej: zaparkuj dvě auta, vypiš je, zaparkuj třetí a první dvě vyparkuj.`]],
+      ['informace a reset', ['JeMistoObsazene, Obsazenost, VolnaMista a příjem z parkování. Stav ukazuj i barvou Labelu (plno = červená).', 'Tlačítko pro reset s volbou velikosti parkoviště (NumericUpDown).']],
+      ['blokace a první volné', ['Typ Blocked a konstruktor Vozidla jen s typem. Zablokuj/Odblokuj místo.', 'Když je číslo místa 0, vozidlo jde na první volné místo.']],
+      ['validace', ['Všechny akce ošetři try-catch – chybu ukaž v MessageBoxu, aplikace nespadne.']]] }),
+  ty: () => PARK_TY,
+  wf: { controls: () => [['NumericUpDown', 'numericCapacity', 'Minimum = 1, Maximum = 50'], ['Button', 'buttonReset', 'Text = "Nové parkoviště"'], ['ComboBox', 'comboBoxType', 'DropDownStyle = DropDownList'], ['TextBox', 'textBoxOwner / textBoxSpz', ''], ['NumericUpDown', 'numericCharging', 'hodiny nabíjení'], ['NumericUpDown', 'numericSpot', 'Minimum = 0 (0 = první volné)'], ['Button', 'buttonPark / buttonUnpark / buttonBlock / buttonUnblock', ''], ['Label', 'labelVehicles / labelInfo', 'AutoSize = false']],
+    body: p => `private ParkingHouse parking = new ParkingHouse(${p.cap});
+
+private void Form1_Load(object sender, EventArgs e)
+{
+    comboBoxType.Items.Add("běžné vozidlo");
+    comboBoxType.Items.Add("elektromobil");
+    comboBoxType.Items.Add("dodávka");
+    comboBoxType.SelectedIndex = 0;
+    ShowState();
+}
+
+private void ShowState()
+{
+    labelVehicles.Text = parking.ListVehicles();
+    labelInfo.Text = $"Obsazenost {parking.Occupancy()}, volná místa: {parking.FreeSpots()}, příjem {parking.Income} Kč";
+    labelInfo.BackColor = parking.FreeSpots() == "" ? Color.LightCoral : Color.LightGreen;
+}
+
+private void buttonReset_Click(object sender, EventArgs e)
+{
+    parking = new ParkingHouse((int)numericCapacity.Value);
+    ShowState();
+}
+
+private void buttonPark_Click(object sender, EventArgs e)
+{
+    try
+    {
+        string owner = textBoxOwner.Text.Trim();
+        string spz = textBoxSpz.Text.Trim();
+        Vehicle vehicle;
+        if (comboBoxType.SelectedIndex == 1)
+            vehicle = new ElectricCar(owner, spz, (int)numericCharging.Value);
+        else if (comboBoxType.SelectedIndex == 2)
+            vehicle = new Van(owner, spz, 1.5);
+        else
+            vehicle = new Vehicle(owner, spz, CarType.Basic);
+        if (numericSpot.Value == 0)
+            parking.Park(vehicle);
+        else
+            parking.Park((int)numericSpot.Value, vehicle);
+        textBoxOwner.Clear();
+        textBoxSpz.Clear();
+        ShowState();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show(ex.Message);
+    }
+}
+
+private void buttonUnpark_Click(object sender, EventArgs e)
+{
+    try
+    {
+        Vehicle left = parking.Unpark((int)numericSpot.Value);
+        MessageBox.Show($"Vyparkováno {left.Spz}, cena {left.Price()} Kč.");
+        ShowState();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show(ex.Message);
+    }
+}
+
+private void buttonBlock_Click(object sender, EventArgs e)
+{
+    try
+    {
+        parking.Block((int)numericSpot.Value);
+        ShowState();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show(ex.Message);
+    }
+}
+
+private void buttonUnblock_Click(object sender, EventArgs e)
+{
+    try
+    {
+        parking.Unblock((int)numericSpot.Value);
+        ShowState();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show(ex.Message);
+    }
+}` },
+});
+
+WSW({ id: 'ws-isbn-win', c: ['komponenty', 'udalosti', 'retezce', 'kolekce', 'tridy'], cx: () => ['dialogy', 'soubory'], t: 'Pracovní list: ISBN – knihovní systém (formulář)',
+  p: {},
+  z: () => WS({ intro: 'Formulářová (WFA) aplikace, která zpracovává kódy <b>ISBN-10</b> označující vydání knih. Kód má po případném prefixu „ISBN“ 10 znaků (číslice, poslední smí být X = 10) a spojovníky, např. <code>ISBN 80-204-0105-9</code>. Platný kód má <b>vážený součet</b> cifer dělitelný 11 – první cifra má váhu 10, poslední váhu 1 (80-204-0105-9 → 143 = 13 · 11). Kniha je třída s ISBN, regionem a názvem; region je celá část před první pomlčkou:',
+    table: tbl(['0, 1', '2', '3', '4', '5', '7', '80', '83', '915', 'jiné'], [['ENG', 'FRA', 'GER', 'JAP', 'RUS', 'CHI', 'CZE', 'PLN', 'FIN', 'OTH']]),
+    phases: [['validace', ['Tlačítko ověří ISBN z TextBoxu – vstup může být s prefixem „ISBN“ i bez něj. Výsledek ukaž barevně v Labelu.']],
+      ['dopočet', ['Pro vstup typu <code>80-204-0105-?</code> dopočítej kontrolní znak a doplň ho přímo do TextBoxu.']],
+      ['seznam knih', ['Platné ISBN s názvem se vloží do <code>List</code> a zobrazí v ListBoxu. ISBN se ukládá vždy s pomlčkami a stejná kniha nejde vložit dvakrát.']],
+      ['odstranění a ošetření', ['Knihu jde odebrat podle zadaného ISBN i výběrem v ListBoxu – vždy po potvrzení (MessageBox s Ano/Ne). Když tam není, uživatel je informován.', 'Aplikace nikdy nespadne ani neukáže neplatnou informaci.']]],
+    ext: ['Export seznamu do CSV přes SaveFileDialog: první řádek hlavička <code>ISBN;region;název</code>, oddělovač středník.', 'Import z CSV přes OpenFileDialog – nevalidní řádky přeskoč a na konci ohlas jejich počet.'] }),
+  ty: () => BOOK_TY,
+  wf: { controls: () => [['TextBox', 'textBoxIsbn / textBoxName', ''], ['Button', 'buttonValidate / buttonComplete / buttonAdd / buttonRemove', ''], ['Button', 'buttonExport / buttonImport', 'rozšíření'], ['ListBox', 'listBoxBooks', ''], ['Label', 'labelInfo', '']],
+    body: () => `private List<Book> books = new List<Book>();
+
+${ISBN_M.replace(/^static /gm, 'private static ')}
+
+private void RefreshList()
+{
+    listBoxBooks.Items.Clear();
+    foreach (Book book in books)
+        listBoxBooks.Items.Add(book);
+}
+
+private string AddBook(string isbn, string name)
+{
+    if (!IsValid(isbn))
+        return "Neplatné ISBN.";
+    if (name.Trim() == "")
+        return "Název nesmí být prázdný.";
+    if (books.Exists(b => DigitsOf(b.Isbn) == DigitsOf(isbn)))
+        return "Tahle kniha už v seznamu je.";
+    books.Add(new Book(Clean(isbn), RegionOf(isbn), name.Trim()));
+    return "";
+}
+
+private void buttonValidate_Click(object sender, EventArgs e)
+{
+    bool valid = IsValid(textBoxIsbn.Text);
+    labelInfo.Text = valid ? "ISBN je platné." : "ISBN není platné.";
+    labelInfo.ForeColor = valid ? Color.Green : Color.Red;
+}
+
+private void buttonComplete_Click(object sender, EventArgs e)
+{
+    string digits = DigitsOf(textBoxIsbn.Text);
+    bool ok = digits.Length == 10 && digits[9] == '?';
+    for (int i = 0; i < 9 && ok; i++)
+    {
+        if (!char.IsDigit(digits[i]))
+            ok = false;
+    }
+    if (!ok)
+    {
+        labelInfo.Text = "Zadej 9 číslic a otazník na konci.";
+        return;
+    }
+    textBoxIsbn.Text = Clean(textBoxIsbn.Text).Replace('?', CheckChar(digits));
+    labelInfo.Text = "Kontrolní znak doplněn.";
+}
+
+private void buttonAdd_Click(object sender, EventArgs e)
+{
+    string error = AddBook(textBoxIsbn.Text, textBoxName.Text);
+    if (error != "")
+    {
+        MessageBox.Show(error);
+        return;
+    }
+    textBoxIsbn.Clear();
+    textBoxName.Clear();
+    RefreshList();
+}
+
+private void buttonRemove_Click(object sender, EventArgs e)
+{
+    int index = listBoxBooks.SelectedIndex;
+    if (index == -1)
+        index = books.FindIndex(b => DigitsOf(b.Isbn) == DigitsOf(textBoxIsbn.Text));
+    if (index == -1)
+    {
+        MessageBox.Show("Kniha v seznamu není.");
+        return;
+    }
+    if (MessageBox.Show($"Opravdu odebrat {books[index].Name}?", "Odebrat", MessageBoxButtons.YesNo) == DialogResult.Yes)
+    {
+        books.RemoveAt(index);
+        RefreshList();
+    }
+}
+
+private void buttonExport_Click(object sender, EventArgs e)
+{
+    using (SaveFileDialog dialog = new SaveFileDialog { Filter = "CSV|*.csv" })
+    {
+        if (dialog.ShowDialog() != DialogResult.OK)
+            return;
+        using (StreamWriter writer = new StreamWriter(dialog.FileName))
+        {
+            writer.WriteLine("ISBN;region;název");
+            foreach (Book book in books)
+                writer.WriteLine($"{book.Isbn};{book.Region};{book.Name}");
+        }
+    }
+}
+
+private void buttonImport_Click(object sender, EventArgs e)
+{
+    using (OpenFileDialog dialog = new OpenFileDialog { Filter = "CSV|*.csv" })
+    {
+        if (dialog.ShowDialog() != DialogResult.OK)
+            return;
+        int bad = 0;
+        foreach (string line in File.ReadAllLines(dialog.FileName))
+        {
+            string[] parts = line.Split(';');
+            if (parts[0] == "ISBN")
+                continue;
+            if (parts.Length != 3 || AddBook(parts[0], parts[2]) != "")
+                bad++;
+        }
+        RefreshList();
+        if (bad > 0)
+            MessageBox.Show($"Nenahráno řádků: {bad}");
+    }
+}` },
 });
