@@ -29,11 +29,8 @@ const save = () => { store.set('mode', st.mode); store.set('sel', [...st.sel]); 
 function visibleCats() { return CATS.filter(c => st.mode === 'win' || !c.win); }
 function allowedSet() {
   const sel = [...st.sel].filter(id => st.mode === 'win' || !CAT[id].win);
-  const allowed = new Set(sel.concat(BASICS));
-  if (st.earlier && sel.length) {
-    const max = Math.max(...sel.map(id => CAT[id].order));
-    CATS.forEach(c => { if (CAT[c.id].order < max && (st.mode === 'win' || !c.win)) allowed.add(c.id); });
-  }
+  // úloha smí obsahovat jen zaškrtnutou (probranou) látku
+  const allowed = new Set(sel);
   return { sel, allowed };
 }
 function matching() {
@@ -41,23 +38,28 @@ function matching() {
   if (!sel.length) return [];
   const core = sel.filter(id => !BASICS.includes(id));
   return TASKS.filter(t => availableIn(t, st.mode) && st.diff.has(t.d)
-    && t.c.every(c => allowed.has(c)) && t.c.some(c => st.sel.has(c))
+    && t.c.every(c => allowed.has(c)) && okVariants(t, allowed).length > 0
     && (!st.all || core.every(c => t.c.includes(c))));
+}
+// varianty úlohy, jejichž veškerá látka (včetně doplňkové cx) je zaškrtnutá – výsledek se pamatuje
+const okCache = new Map();
+function okVariants(t, allowed) {
+  const key = t.id + '|' + st.mode + '|' + [...allowed].sort().join(',');
+  if (okCache.has(key)) return okCache.get(key);
+  const n = Math.min(t.count, 200), out = [];
+  for (let v = 0; v < n; v++) if (variantAllowed(t, v, st.mode) && (!t.cx || catsOf(t, params(t, v)).every(c => allowed.has(c)))) out.push(v);
+  okCache.set(key, out);
+  return out;
 }
 const score = t => t.c.filter(c => st.sel.has(c) && !BASICS.includes(c)).length;
 
 // vybere variantu, jejíž doplňkové kategorie (cx) jsou povolené
 function pickVariant(t, rnd) {
   const { allowed } = allowedSet();
-  const n = st.mode === 'win' && !t.isWin && t.winVariants.length ? null : t.count;
-  let best = null;
-  for (let i = 0; i < 40; i++) {
-    const v = n === null ? t.winVariants[Math.floor(rnd() * t.winVariants.length)] : Math.floor(rnd() * n);
-    if (!variantAllowed(t, v, st.mode)) continue;
-    best = best ?? v;
-    if (catsOf(t, params(t, v)).every(c => allowed.has(c))) return v;
-  }
-  return best ?? 0;
+  const ok = okVariants(t, allowed);
+  // šablony s víc než 200 variantami bez doplňkové látky: libovolná povolená varianta
+  if (!t.cx && t.count > 200) { for (let i = 0; i < 40; i++) { const v = Math.floor(rnd() * t.count); if (variantAllowed(t, v, st.mode)) return v; } }
+  return ok.length ? ok[Math.floor(rnd() * ok.length)] : 0;
 }
 
 function generate() {
@@ -213,7 +215,7 @@ function renderSide() {
   $('#cats').innerHTML = GROUPS.filter(g => st.mode === 'win' || !g.win).map((g, gi) => `<div class="grp"><h3>${esc(g.g)}<button data-grp="${gi}">vše</button></h3><div class="chips">` +
     g.items.map(([id, name]) => `<label class="chip"><input type="checkbox" value="${id}" ${st.sel.has(id) ? 'checked' : ''}>${esc(name)}</label>`).join('') + '</div></div>').join('');
   document.querySelectorAll('#diffs input').forEach(i => i.checked = st.diff.has(+i.value));
-  $('#optEarlier').checked = st.earlier; $('#optAll').checked = st.all;
+  $('#optAll').checked = st.all;
 }
 
 function render(fresh) {
@@ -234,7 +236,7 @@ function render(fresh) {
     return;
   }
   if (!pool.length) {
-    list.innerHTML = `<div class="empty">${st.sel.size ? 'Tomuhle výběru zatím nic neodpovídá.' : 'Vyber vlevo aspoň jednu kategorii.'} ${st.all ? 'Zkus vypnout „Jen úlohy, které kombinují všechny vybrané“.' : !st.earlier ? 'Zkus zapnout „látku z dřívějších kapitol“ – třeba pole se bez cyklů skoro neobejdou.' : 'Zkus přidat další kategorii nebo obtížnost.'}</div>`;
+    list.innerHTML = `<div class="empty">${st.sel.size ? 'Tomuhle výběru zatím nic neodpovídá.' : 'Vyber vlevo aspoň jednu kategorii.'} ${st.all ? 'Zkus vypnout „Jen úlohy, které kombinují všechny vybrané“.' : 'Úloha se ukáže, jen když je probraná všechna její látka – zkus zaškrtnout další kategorii (třeba pole se bez cyklů skoro neobejdou) nebo obtížnost.'}</div>`;
     return;
   }
   if (st.tab === 'set') {
@@ -298,7 +300,6 @@ $('#cats').addEventListener('change', e => { if (e.target.type !== 'checkbox') r
 $('#cats').addEventListener('click', e => { const b = e.target.closest('button[data-grp]'); if (!b) return; const g = GROUPS.filter(g => st.mode === 'win' || !g.win)[+b.dataset.grp]; const all = g.items.every(([id]) => st.sel.has(id)); g.items.forEach(([id]) => all ? st.sel.delete(id) : st.sel.add(id)); save(); renderSide(); render(); });
 $('#upto').addEventListener('change', e => { const id = e.target.value; if (!id) return; const o = CAT[id].order; st.sel = new Set(visibleCats().filter(c => CAT[c.id].order <= o).map(c => c.id)); save(); renderSide(); $('#upto').value = id; render(); });
 $('#diffs').addEventListener('change', e => { const v = +e.target.value; e.target.checked ? st.diff.add(v) : st.diff.delete(v); save(); render(); });
-$('#optEarlier').addEventListener('change', e => { st.earlier = e.target.checked; save(); render(); });
 $('#optAll').addEventListener('change', e => { st.all = e.target.checked; save(); render(); });
 $('#genBtn').addEventListener('click', generate);
 $('#jump').addEventListener('click', () => $('#tasks').scrollIntoView({ behavior: 'smooth' }));
