@@ -224,13 +224,12 @@ function render(fresh) {
   const vars = pool.reduce((a, t) => a + variantsFor(t, st.mode), 0);
   const combos = pool.filter(t => score(t) >= 2).length;
   $('#match').textContent = pool.length ? `${pool.length} úloh · ${vars.toLocaleString('cs-CZ')} různých zadání · ${combos} kombinovaných úloh` : '';
-  $('#tabSet').setAttribute('aria-selected', st.tab === 'set'); $('#tabLib').setAttribute('aria-selected', st.tab === 'lib'); $('#tabDone').setAttribute('aria-selected', st.tab === 'done'); $('#tabProj').setAttribute('aria-selected', st.tab === 'proj'); $('#tabSchool').setAttribute('aria-selected', st.tab === 'school');
+  $('#tabSet').setAttribute('aria-selected', st.tab === 'set'); $('#tabLib').setAttribute('aria-selected', st.tab === 'lib'); $('#tabDone').setAttribute('aria-selected', st.tab === 'done'); $('#tabProj').setAttribute('aria-selected', st.tab === 'proj');
   $('#search').hidden = st.tab !== 'lib'; $('#genBox').style.visibility = st.tab === 'set' ? 'visible' : 'hidden';
   const dn = TASKS.filter(t => st.done.has(t.id) && availableIn(t, st.mode)).length; $('#doneN').textContent = dn ? dn : '';
-  $('#match').hidden = st.tab === 'done' || st.tab === 'proj' || st.tab === 'school';
+  $('#match').hidden = st.tab === 'done' || st.tab === 'proj';
   const list = $('#list');
   if (st.tab === 'proj') { renderProjects(list); return; }
-  if (st.tab === 'school') { renderSchool(list); return; }
   if (st.tab === 'done') {
     const done = TASKS.filter(t => st.done.has(t.id) && availableIn(t, st.mode)).sort((a, b) => a.d - b.d);
     list.innerHTML = done.length ? done.map((t, i) => card({ id: t.id, v: st.mode === 'win' && !t.isWin ? t.winVariants[0] : 0 }, i, true)).join('') : '<div class="empty">Zatím nic. Úlohy označené jako hotové se přesunou sem.</div>';
@@ -308,7 +307,6 @@ $('#tabSet').addEventListener('click', () => { st.tab = 'set'; render(); });
 $('#tabLib').addEventListener('click', () => { st.tab = 'lib'; st.libShown = 30; render(); });
 $('#tabDone').addEventListener('click', () => { st.tab = 'done'; render(); });
 $('#tabProj').addEventListener('click', () => { st.tab = 'proj'; render(); });
-$('#tabSchool').addEventListener('click', () => { st.tab = 'school'; render(); });
 $('#search').addEventListener('input', e => { st.q = e.target.value; st.libShown = 30; render(); });
 // ---------- zadání jako komentář ----------
 function taskComment(t, p) {
@@ -478,7 +476,7 @@ $('#detail').addEventListener('click', e => {
   if (d.dataset.profile) { if (e.target.closest('[data-act=close]')) d.close(); return; }
   const btn = e.target.closest('[data-act]');
   if (!btn || btn.tagName === 'INPUT') return;
-  if (d.dataset.sch) schoolAct(btn, d.dataset.sch); else if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
+  if (d.dataset.proj) projAct(btn, d.dataset.proj); else handleAct(btn, d, true);
 });
 // zkratky v detailu: A = algoritmus, R = řešení, N = jiná varianta
 $('#detail').addEventListener('keydown', e => {
@@ -490,11 +488,6 @@ $('#detail').addEventListener('keydown', e => {
 $('#detail').addEventListener('change', e => {
   const d = $('#detail');
   if (d.dataset.proj && e.target.dataset.act === 'goal') { toggleGoal(d.dataset.proj, +e.target.dataset.i, e.target.checked); return; }
-  if (d.dataset.sch) {
-    if (e.target.dataset.act === 'sver') { openSchool(d.dataset.sch, +e.target.value); return; }
-    if (e.target.dataset.act === 'sdone') { const before = xpTotal(); e.target.checked ? st.sdone.add(d.dataset.sch) : st.sdone.delete(d.dataset.sch); store.set('sdone', [...st.sdone]); if (e.target.checked) { addActivity('s:' + d.dataset.sch); gained(before); } else renderPlayer(); if (st.tab === 'school') render(); }
-    return;
-  }
   if (e.target.dataset.act === 'done') setDone(d, e.target.checked);
 });
 
@@ -577,93 +570,6 @@ function toggleGoal(id, i, on) {
 $('#list').addEventListener('click', e => { const pa = e.target.closest('.proj'); if (pa && !e.target.closest('a')) openProject(pa.dataset.proj); }, true);
 $('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('proj')) openProject(e.target.dataset.proj); });
 
-// ---------- úlohy ze školy (repozitář Hradebního programování) ----------
-// Data (zadání + původní kód ze cvičení) se načtou až při otevření záložky ze souboru school.json.
-const SCH = { data: null, loading: null, year: store.get('schYear', ''), cls: store.get('schCls', ''), kind: store.get('schKind', ''), q: '' };
-st.sdone = new Set(store.get('sdone', []));
-const XP_SCHOOL = 20;
-const yLabel = y => y.replace('-', '/');
-function schoolLoad() {
-  if (SCH.data) return Promise.resolve(SCH.data);
-  if (!SCH.loading) SCH.loading = fetch('school.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => (SCH.data = d));
-  return SCH.loading;
-}
-function renderSchool(list) {
-  if (!SCH.data) {
-    list.innerHTML = '<p class="match">Načítám úlohy ze školy…</p>';
-    schoolLoad().then(() => { if (st.tab === 'school') render(); }).catch(() => { list.innerHTML = '<div class="empty">Úlohy ze školy se nepodařilo načíst (soubor school.json).</div>'; });
-    return;
-  }
-  const years = [...new Set(SCH.data.flatMap(g => g.e.map(e => e.y)))].sort().reverse();
-  const classes = [...new Set(SCH.data.flatMap(g => g.e.filter(e => !SCH.year || e.y === SCH.year).map(e => e.cl)))].sort();
-  if (SCH.cls && !classes.includes(SCH.cls)) SCH.cls = '';
-  const q = SCH.q.trim().toLowerCase();
-  const items = SCH.data.filter(g => (!SCH.kind || g.k === SCH.kind) && g.e.some(e => (!SCH.year || e.y === SCH.year) && (!SCH.cls || e.cl === SCH.cls))
-    && (!q || (g.t + ' ' + g.z).toLowerCase().includes(q)));
-  const opt = (v, cur, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
-  list.innerHTML = `<p class="match">Cvičení, která dostaly třídy na Hradební během let. Zadání je sepsané podle hotového řešení a řešení je původní kód ze školního repozitáře. Hotovo za ${XP_SCHOOL} XP.</p>
-<div class="sfilter">
-  <select id="schYear">${opt('', SCH.year, 'Všechny roky')}${years.map(y => opt(y, SCH.year, 'Školní rok ' + yLabel(y))).join('')}</select>
-  <select id="schCls">${opt('', SCH.cls, 'Všechny třídy')}${classes.map(c => opt(c, SCH.cls, c)).join('')}</select>
-  <select id="schKind">${opt('', SCH.kind, 'Konzole i WinForms')}${opt('Konzole', SCH.kind, 'Jen konzole')}${opt('WinForms', SCH.kind, 'Jen WinForms')}</select>
-  <input id="schQ" type="search" placeholder="Hledat…" value="${esc(SCH.q)}">
-</div>
-<p class="match">${items.length} úloh</p>` + items.map(g => {
-    const yrs = [...new Set(g.e.map(e => yLabel(e.y)))];
-    return `<article class="task school${st.sdone.has(g.id) ? ' isdone' : ''}" tabindex="0" data-sch="${esc(g.id)}">
-  <div class="th"><h3>${esc(g.t)}</h3><span class="num">${st.sdone.has(g.id) ? '✓ hotovo' : ''}</span></div>
-  <div class="meta"><span class="pill">${g.k}</span>${yrs.map(y => `<span class="pill">${y}</span>`).join('')}<span class="pill">${g.e.length} ${g.e.length === 1 ? 'třída' : g.e.length < 5 ? 'třídy' : 'tříd'}</span></div>
-  <div class="z">${esc(g.z)}</div>
-</article>`;
-  }).join('');
-}
-function schoolVersion(g) {
-  // vybere verzi podle filtru (rok, třída), jinak tu nejnovější
-  const ok = g.e.filter(e => (!SCH.year || e.y === SCH.year) && (!SCH.cls || e.cl === SCH.cls));
-  return (ok.length ? ok : g.e)[ok.length ? ok.length - 1 : g.e.length - 1];
-}
-function openSchool(id, vi) {
-  const g = SCH.data && SCH.data.find(x => x.id === id); if (!g) return;
-  const ent = vi === undefined ? schoolVersion(g) : g.e[vi];
-  const idx = g.e.indexOf(ent);
-  const d = $('#detail');
-  d.dataset.sch = id; delete d.dataset.proj; delete d.dataset.profile; d.dataset.id = '';
-  const ctl = ent.ctl.length ? '<h3 class="dsec">Komponenty ve formuláři</h3><table class="ctl stack"><thead><tr><th>Prvek</th><th>Name</th><th>Text</th></tr></thead><tbody>' + ent.ctl.map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join('') + '</tbody></table>' : '';
-  const files = ent.f.map((f, i) => `<div class="codebox"${i ? ' hidden' : ''} data-file="${i}"><div class="cbar"><span>${esc(f.n)}</span><button data-act="scopy">Kopírovat</button></div><pre><code>${hl(f.c)}</code></pre></div>`).join('');
-  const tabs = ent.f.length > 1 ? `<div class="ftabs">${ent.f.map((f, i) => `<button class="btn sm${i ? '' : ' on'}" data-act="sfile" data-i="${i}">${esc(f.n.split('/').pop())}</button>`).join('')}</div>` : '';
-  d.querySelector('.dbody').innerHTML = `
-    <div class="dhead"><h2>${esc(g.t)}</h2><button class="btn sm close" data-act="close" aria-label="Zavřít">✕</button></div>
-    <div class="meta"><span class="pill">${ent.k}</span><span class="pill">Ze školy</span></div>
-    <div class="z">${esc(g.z)}</div>
-    <p class="note">Verze: ${g.e.length > 1 ? `<select class="sver" data-act="sver">${g.e.map((e, i) => `<option value="${i}"${i === idx ? ' selected' : ''}>${yLabel(e.y)} – ${esc(e.cl)}</option>`).join('')}</select>` : `${yLabel(ent.y)} – ${esc(ent.cl)}`} · zdroj: <a href="https://github.com/dawissl/hradebni-pgm/tree/master/${encodeURIComponent(ent.y)}/${encodeURIComponent(ent.cl)}" target="_blank" rel="noopener">repozitář dawissl/hradebni-pgm</a></p>
-    <div class="acts">
-      <button class="btn sm" data-act="scz">Kopírovat zadání</button>
-      <label class="done-l"><input type="checkbox" data-act="sdone" ${st.sdone.has(g.id) ? 'checked' : ''}>Hotovo</label>
-    </div>
-    ${ctl}
-    <h3 class="dsec">Řešení ze školy <kbd>R</kbd></h3>
-    ${veil('sol', 'Zobrazit řešení', tabs + files)}`;
-  if (!d.open) d.showModal();
-}
-function schoolAct(btn, id) {
-  const g = SCH.data.find(x => x.id === id); const d = $('#detail');
-  const act = btn.dataset.act;
-  if (act === 'close') d.close();
-  else if (act === 'unveil') unveil(btn.closest('.veil'));
-  else if (act === 'sfile') { d.querySelectorAll('[data-file]').forEach(el => el.hidden = el.dataset.file !== btn.dataset.i); d.querySelectorAll('[data-act=sfile]').forEach(b => b.classList.toggle('on', b === btn)); }
-  else if (act === 'scopy') copyText(btn.closest('.codebox').querySelector('code').textContent, btn, 'Kopírovat');
-  else if (act === 'scz') { const ent = g.e[+(d.querySelector('.sver') || { value: g.e.length - 1 }).value]; copyText(`/*\n * ${g.t} (ze školy, ${yLabel(ent.y)} ${ent.cl})\n *\n * ${g.z}\n */\n`, btn, 'Kopírovat zadání'); }
-}
-$('#list').addEventListener('click', e => { const sa = e.target.closest('.school'); if (sa && !e.target.closest('a')) { e.stopPropagation(); openSchool(sa.dataset.sch); } }, true);
-$('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('school')) openSchool(e.target.dataset.sch); });
-$('#list').addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'schYear') { SCH.year = t.value; store.set('schYear', SCH.year); render(); }
-  else if (t.id === 'schCls') { SCH.cls = t.value; store.set('schCls', SCH.cls); render(); }
-  else if (t.id === 'schKind') { SCH.kind = t.value; store.set('schKind', SCH.kind); render(); }
-});
-$('#list').addEventListener('input', e => { if (e.target.id === 'schQ') { SCH.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#schQ'); q.focus(); q.setSelectionRange(pos, pos); } });
-
 // ---------- XP, levely, denní série ----------
 const XP_TASK = { 1: 10, 2: 20, 3: 35 }, XP_GOAL = 25, XP_PROJECT = 100, DAILY_GOAL = 3;
 const LEVELS = [
@@ -689,7 +595,6 @@ function xpTotal() {
   st.done.forEach(id => { const t = byId(id); if (t) xp += XP_TASK[t.d]; });
   PROJECTS.forEach(pr => { const n = projDone(pr); xp += n * XP_GOAL + (n === pr.goals.length ? XP_PROJECT : 0); });
   xp += store.get('thxp', 0);
-  xp += st.sdone.size * XP_SCHOOL;
   return xp;
 }
 function levelOf(xp) {
