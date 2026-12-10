@@ -1,5 +1,7 @@
 import os, re, json, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from zadani import Z
+from strip import strip_comments
+from opravy import fix
 root=sys.argv[1] if len(sys.argv) > 1 else '/tmp/hpgm'  # klon repozitáře dawissl/hradebni-pgm
 def dec(b):
     for enc in ('utf-8-sig','cp1250'):
@@ -36,7 +38,9 @@ for y in sorted(d for d in os.listdir(root) if re.match(r'20\d\d-20\d\d$',d)):
             for f in sorted(files):
                 code=dec(open(f,'rb').read()).replace('\r\n','\n').replace('\t','    ')
                 if boiler(code): continue
-                src.append({'n':os.path.relpath(f,ep).replace('\\','/'),'c':code.rstrip()+'\n'})
+                name=os.path.relpath(f,ep).replace('\\','/')
+                code=fix(re.sub(r'^\d+_','',ex).lower(), name, strip_comments(code))
+                if code is not None: src.append({'n':name,'c':code})
             lg=sum(logic(s['c']) for s in src)
             if lg<6: continue
             key=re.sub(r'^\d+_','',ex).lower()
@@ -53,7 +57,8 @@ for y in sorted(d for d in os.listdir(root) if re.match(r'20\d\d-20\d\d$',d)):
 out=[]
 for key,ents in groups.items():
     t,z=Z[key]
-    out.append({'id':key,'t':t,'z':z,'k':ents[0]['k'],'e':ents})
+    kinds=[e['k'] for e in ents]
+    out.append({'id':key,'t':t,'z':z,'k':max(set(kinds),key=kinds.count),'e':ents})
 out.sort(key=lambda g:(g['e'][0]['y'],g['t']))
 json.dump(out,open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'school.json'),'w'),ensure_ascii=False,separators=(',',':'))
 print(len(out),'groups',sum(len(g['e']) for g in out),'entries',os.path.getsize(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'school.json'))/1e6,'MB')
