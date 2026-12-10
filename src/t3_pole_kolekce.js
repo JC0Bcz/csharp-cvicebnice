@@ -131,11 +131,25 @@ add({ id: 'k-slovnik', c: ['kolekce', 'cykly', 'podminky'], d: 2, t: p => p.s.t,
   z: p => p.s.z, a: p => p.s.a, k: p => p.s.k,
 });
 
-add({ id: 'k-filtr', c: ['kolekce', 'cykly', 'podminky'], d: 1, t: p => `List: ${p.th.t} nad limitem`,
+// příběh k filtrování podle tématu dat: [kdo to chce, co znamená „větší než hranice“, ukázková hranice]
+const FILTR = {
+  'teploty': ['Meteostanice naměřila za několik dní teploty', 'teplé dny, kdy bylo víc než zadaná hranice', 20],
+  'známky': ['Učitel má známky z písemek celé třídy', 'horší známky, než je zadaná hranice (např. hranice 3 → vypíšou se čtyřky a pětky)', 3],
+  'ceny': ['V košíku jsou ceny zboží', 'drahé položky, které stojí víc než zadaná částka', 300],
+  'body': ['Studenti dostali body z testu', 'výsledky, které jsou lepší než zadaná hranice pro splnění', 50],
+  'kroky': ['Hodinky zaznamenaly počet kroků za každý den', 'aktivní dny, kdy bylo kroků víc než zadaný cíl', 8000],
+  'góly': ['Máš počty gólů Dynama Pardubice v jednotlivých zápasech', 'zápasy, ve kterých Dynamo dalo víc gólů, než je zadaná hranice', 2],
+  'výšky': ['Máš výšky spolužáků v centimetrech', 'spolužáky vyšší, než je zadaná hranice', 175],
+};
+add({ id: 'k-filtr', c: ['kolekce', 'cykly', 'podminky'], d: 1, t: p => `List: ${p.th.t} nad hranicí`,
   p: { th: AT, n: R(6, 12) }, dv: (p, r) => ({ data: r.arr(p.n, p.th.lo, p.th.hi) }),
-  z: p => `Vytvoř <code>List&lt;int&gt;</code> s hodnotami (${p.th.n}) <code>${p.data.join(', ')}</code>. Uživatel zadá limit – vytvoř nový List jen s hodnotami většími než limit a vypiš ho, jeho počet a součet. Na konci přidej do původního listu hodnotu ${p.th.hi} (<code>Add</code>) a vlož hodnotu ${p.th.lo} na začátek (<code>Insert</code>).`,
-  a: () => ['Vytvoř List s daty', 'Načti limit', 'Projdi List, hodnoty nad limitem přidej do nového Listu', 'Vypiš nový List, Count a součet', 'Add a Insert do původního Listu, vypiš'],
-  k: p => `List<int> ${p.th.v} = new List<int> ${lit(p.data)};\n@int limit "Zadej limit"\nList<int> above = new List<int>();\nint total = 0;\nforeach (int x in ${p.th.v})\n{\n    if (x > limit)\n    {\n        above.Add(x);\n        total += x;\n    }\n}\n@out "Nad limitem: " + string.Join(", ", above)\n@out $"Počet: {above.Count}, součet: {total}"\n\n${p.th.v}.Add(${p.th.hi});\n${p.th.v}.Insert(0, ${p.th.lo});\n@out "Původní list: " + string.Join(", ", ${p.th.v})`,
+  z: p => { const f = FILTR[p.th.k]; return `${f[0]}: <code>${p.data.join(', ')}</code>. Program z nich vybere jen ${f[1]}.<br>
+1) Ulož hodnoty do <code>List&lt;int&gt;</code>.<br>
+2) Načti od uživatele hranici (celé číslo).<br>
+3) Cyklem <code>foreach</code> projdi List a každou hodnotu <b>větší než hranice</b> přidej metodou <code>Add</code> do druhého, nového Listu.<br>
+4) Vypiš vybrané hodnoty, kolik jich je (<code>Count</code>) a jejich součet.`; },
+  ex: p => { const f = FILTR[p.th.k]; const h = f[2]; const sel = p.data.filter(x => x > h); return `hranice ${h} → ${sel.length ? sel.join(', ') : 'nic'} (počet ${sel.length}, součet ${sel.reduce((a, b) => a + b, 0)})`; },
+  k: p => `List<int> ${p.th.v} = new List<int> ${lit(p.data)};\n@int limit "Zadej hranici"\nList<int> above = new List<int>();\nint total = 0;\nforeach (int x in ${p.th.v})\n{\n    if (x > limit)\n    {\n        above.Add(x);\n        total += x;\n    }\n}\n@out "Vybrané hodnoty: " + string.Join(", ", above)\n@out $"Počet: {above.Count}, součet: {total}"`,
 });
 
 add({ id: 'k-fronta', c: ['kolekce', 'cykly'], d: 3, t: p => ['Fronta u pokladny (Queue)', 'Zpět/vpřed v prohlížeči (Stack)'][p.s],

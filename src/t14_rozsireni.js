@@ -56,6 +56,7 @@ const RZ = {
   'a-nacti': 'teploty načítej s kontrolou rozsahu −50 až 50 °C a vypiš dny, kdy mrzlo.',
   'k-jmena': 'jméno bez ohledu na velikost písmen přidej jen jednou a nakonec vypiš jména seskupená podle prvního písmene.',
   'k-nakup': 'u položky ukládej i počet kusů (Dictionary) – stejná položka se jen navýší.',
+  'k-filtr': 'vyber zároveň i hodnoty pod hranicí do třetího Listu a vypiš, kterých je víc. Pak do původního Listu přidej novou hodnotu na konec (Add) a na začátek (Insert) a výběr zopakuj.',
   'k-slova': 'odstraň z věty interpunkci a vypiš tři nejčastější slova.',
   'k-slovnik': 'umožni kontakty přidávat a mazat a hledej i podle části jména.',
   'k-fronta': 'zákazníci s nákupem do 5 položek jdou do rychlé pokladny – simuluj dvě fronty najednou.',
